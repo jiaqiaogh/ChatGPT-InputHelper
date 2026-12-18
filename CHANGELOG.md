@@ -18,3 +18,7 @@ Base: 535f8d2e44799b7cd2731ccd91a7c2fa84d3940b
 - Check releases at startup and every 60 seconds; show green indicator; install only on user click.
 - Preserve native IME open/conversion/sentence state on focus loss and restore only for matching keyboard layout; retain ImeMode.NoControl. Save state locally for restart.
 - Attachment, send, docking and updater executable unchanged. Windows IME behavior requires real-device verification.
+
+## v0.0.12
+Base: c3acdedbf3dca123a6e391e91b9bb04ebef86750
+- Move existing update button and green indicator to the right of the title row; remove separate update row. No update logic or IME changes.

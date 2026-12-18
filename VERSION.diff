@@ -1,4 +1,3 @@
-Base 535f8d2e44799b7cd2731ccd91a7c2fa84d3940b
-Program.cs: update button and indicator, IME state preservation, version.
-UpdateAgent.cs: startup + 60s detection, manual installation only.
-Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/535f8d2e44799b7cd2731ccd91a7c2fa84d3940b...SourceCode
+Base c3acdedbf3dca123a6e391e91b9bb04ebef86750
+Program.cs: version and header layout only.
+Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/c3acdedbf3dca123a6e391e91b9bb04ebef86750...SourceCode

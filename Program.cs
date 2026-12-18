@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.11.0")]
-[assembly: AssemblyFileVersion("0.0.11.0")]
+[assembly: AssemblyVersion("0.0.12.0")]
+[assembly: AssemblyFileVersion("0.0.12.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.11";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.12";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new Button{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -25,12 +25,14 @@ class App : Form {
  DragEventHandler drop=(s,e)=>{var files=e.Data.GetData(DataFormats.FileDrop) as string[];if(files!=null)PasteFiles(files);};
  DragEnter+=enter;DragDrop+=drop;input.DragEnter+=enter;input.DragDrop+=drop;
  bar.Controls.AddRange(new Control[]{bind,send});
- var header=new Panel{Dock=DockStyle.Top,Height=114,BackColor=Color.FromArgb(248,250,252)};
- var heading=new Label{Text="ABC INPUT   ·   32-bit",Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Top,Height=22,Padding=new Padding(10,2,0,0),ForeColor=Color.FromArgb(30,45,60)};
- var update=new Button{Text="检查更新",Dock=DockStyle.Top,Height=34,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
+ var header=new Panel{Dock=DockStyle.Top,Height=94,BackColor=Color.FromArgb(248,250,252)};
+ var heading=new Label{Text="ABC INPUT   ·   32-bit",Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Fill,Height=30,Padding=new Padding(10,6,0,0),ForeColor=Color.FromArgb(30,45,60)};
+ var update=new Button{Text="检查更新",TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(8,0,0,0),Dock=DockStyle.Right,Width=116,Height=30,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
  var updateDot=new Label{Text="●",ForeColor=Color.FromArgb(34,197,94),AutoSize=false,Width=20,Height=20,Visible=false,TextAlign=ContentAlignment.MiddleCenter};
- update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-24,7);};updateDot.Location=new Point(update.ClientSize.Width-24,7);
- header.Controls.Add(update);header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(heading);
+ update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-24,5);};updateDot.Location=new Point(update.ClientSize.Width-24,7);
+ var titleRow=new Panel{Dock=DockStyle.Top,Height=30};
+ titleRow.Controls.Add(heading);titleRow.Controls.Add(update);
+ header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(titleRow);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
  UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,
    message=>{if(!IsDisposed)status.Text=message;},available=>{updateDot.Visible=available;});
