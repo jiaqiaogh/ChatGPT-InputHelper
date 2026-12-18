@@ -6,33 +6,38 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.12.0")]
-[assembly: AssemblyFileVersion("0.0.12.0")]
+[assembly: AssemblyVersion("0.0.13.0")]
+[assembly: AssemblyFileVersion("0.0.13.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.12";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.13";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
- var bind=new Button{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
+ var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
  
  status=new Label{Dock=DockStyle.Top,Height=24,Text="● 等待 ChatGPT",ForeColor=Color.FromArgb(83,106,122),Padding=new Padding(10,3,0,0)};
- var download=new Button{Text="↓  下载附件",Dock=DockStyle.Top,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(231,241,254),ForeColor=Color.FromArgb(33,88,158)};download.Click+=(s,e)=>DownloadAttachment();
- var send=new Button{Text="↑  发送",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(36,109,217),ForeColor=Color.White};send.Click+=(s,e)=>SendMessage();
+ var download=new SkinButton{Text="↓  下载附件",Dock=DockStyle.Top,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(231,241,254),ForeColor=Color.FromArgb(33,88,158)};download.Click+=(s,e)=>DownloadAttachment();
+ var send=new SkinButton{Text="↑  发送",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(36,109,217),ForeColor=Color.White};send.Click+=(s,e)=>SendMessage();
  input.SendRequested=SendMessage;input.PasteRequested=PasteAttachment;
  AllowDrop=true;input.AllowDrop=true;
  DragEventHandler enter=(s,e)=>{e.Effect=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;};
  DragEventHandler drop=(s,e)=>{var files=e.Data.GetData(DataFormats.FileDrop) as string[];if(files!=null)PasteFiles(files);};
  DragEnter+=enter;DragDrop+=drop;input.DragEnter+=enter;input.DragDrop+=drop;
  bar.Controls.AddRange(new Control[]{bind,send});
- var header=new Panel{Dock=DockStyle.Top,Height=94,BackColor=Color.FromArgb(248,250,252)};
+ bar.Resize+=(s,e)=>{bind.Width=Math.Max(100,(bar.ClientSize.Width-32)/2);send.Width=bind.Width;};
+ bind.AutoSize=false;send.AutoSize=false;
+ var header=new Panel{Dock=DockStyle.Top,Height=126,BackColor=Color.FromArgb(248,250,252)};
  var heading=new Label{Text="ABC INPUT   ·   32-bit",Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Fill,Height=30,Padding=new Padding(10,6,0,0),ForeColor=Color.FromArgb(30,45,60)};
- var update=new Button{Text="检查更新",TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(8,0,0,0),Dock=DockStyle.Right,Width=116,Height=30,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
+ var update=new SkinButton{Text="检查更新",TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(8,0,0,0),Dock=DockStyle.Right,Width=116,Height=30,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
  var updateDot=new Label{Text="●",ForeColor=Color.FromArgb(34,197,94),AutoSize=false,Width=20,Height=20,Visible=false,TextAlign=ContentAlignment.MiddleCenter};
- update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-24,5);};updateDot.Location=new Point(update.ClientSize.Width-24,7);
+ update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-24,5);};updateDot.Location=new Point(update.ClientSize.Width-24,5);
  var titleRow=new Panel{Dock=DockStyle.Top,Height=30};
  titleRow.Controls.Add(heading);titleRow.Controls.Add(update);
- header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(titleRow);
+ var skin=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList,Height=28,IntegralHeight=true};
+ skin.Items.AddRange(new object[]{"A · 深色科技","B · 玻璃晶透","C · 极简扁平","D · 深色简洁","E · 紫色悦动","F · 绿色清爽"});
+ header.Controls.Add(download);header.Controls.Add(skin);header.Controls.Add(status);header.Controls.Add(titleRow);
+ SkinTheme.Bind(this,skin,input,header,titleRow,bar,heading,status,bind,send,download,update,updateDot);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
  UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,
    message=>{if(!IsDisposed)status.Text=message;},available=>{updateDot.Visible=available;});
@@ -196,26 +201,79 @@ class NativeInput : TextBox {
  [DllImport("imm32.dll")] static extern bool ImmSetOpenStatus(IntPtr context,bool open);
  [DllImport("imm32.dll")] static extern bool ImmSetConversionStatus(IntPtr context,uint conversion,uint sentence);
  [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
- bool saved, savedOpen; uint savedConversion,savedSentence; IntPtr savedLayout;
- string StatePath {get{return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ChatGPT-InputHelper","ime-state.txt");}}
- void RememberIme(){
- if(Composing||!IsHandleCreated)return;IntPtr context=ImmGetContext(Handle);if(context==IntPtr.Zero)return;
- try{uint conversion,sentence;if(!ImmGetConversionStatus(context,out conversion,out sentence))return;
- savedLayout=GetKeyboardLayout(0);savedOpen=ImmGetOpenStatus(context);savedConversion=conversion;savedSentence=sentence;saved=true;
- try{System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(StatePath));System.IO.File.WriteAllText(StatePath,savedLayout.ToInt64()+"|"+savedOpen+"|"+conversion+"|"+sentence);}catch{}
- }finally{ImmReleaseContext(Handle,context);}
+ [DllImport("imm32.dll",CharSet=CharSet.Unicode)] static extern uint ImmGetDescription(IntPtr layout,System.Text.StringBuilder description,uint size);
+ bool IsAbc(IntPtr layout){
+ var name=new System.Text.StringBuilder(256);ImmGetDescription(layout,name,256);
+ string value=name.ToString();return value.IndexOf("ABC",StringComparison.OrdinalIgnoreCase)>=0||value.Contains("智能ABC")||value.Contains("智能 ABC");
  }
  void RestoreIme(){
- if(!saved){try{var fields=System.IO.File.ReadAllText(StatePath).Split('|');long layout;bool open;uint conversion,sentence;
- if(fields.Length==4&&long.TryParse(fields[0],out layout)&&bool.TryParse(fields[1],out open)&&uint.TryParse(fields[2],out conversion)&&uint.TryParse(fields[3],out sentence)){savedLayout=new IntPtr(layout);savedOpen=open;savedConversion=conversion;savedSentence=sentence;saved=true;}}catch{}}
- if(!saved||Composing||savedLayout!=GetKeyboardLayout(0))return;
+ if(Composing||!Focused||!IsHandleCreated)return;
+ try{
+ if(!IsAbc(GetKeyboardLayout(0))){
+ foreach(InputLanguage language in InputLanguage.InstalledInputLanguages){
+ if(IsAbc(language.Handle)||language.LayoutName.IndexOf("ABC",StringComparison.OrdinalIgnoreCase)>=0){
+ InputLanguage.CurrentInputLanguage=language;break;}
+ }}
+ if(!IsAbc(GetKeyboardLayout(0)))return;
  IntPtr context=ImmGetContext(Handle);if(context==IntPtr.Zero)return;
- try{uint conversion,sentence;if(!ImmGetConversionStatus(context,out conversion,out sentence))return;
- if(ImmGetOpenStatus(context)!=savedOpen)ImmSetOpenStatus(context,savedOpen);
- if(conversion!=savedConversion||sentence!=savedSentence)ImmSetConversionStatus(context,savedConversion,savedSentence);
- }finally{ImmReleaseContext(Handle,context);}
+ try{
+ if(!ImmGetOpenStatus(context))ImmSetOpenStatus(context,true);
+ uint conversion,sentence;
+ if(ImmGetConversionStatus(context,out conversion,out sentence)){
+ // Native Chinese + Chinese punctuation; half-width letters/numbers.
+ uint desired=(conversion|0x0001u|0x0400u)&~0x0008u;
+ if(desired!=conversion)ImmSetConversionStatus(context,desired,sentence);
  }
-
- protected override void WndProc(ref Message m){if(m.Msg==0x0008)RememberIme();if(m.Msg==0x0007){base.WndProc(ref m);RestoreIme();return;}if(m.Msg==0x10D)Composing=true; if(m.Msg==0x10E){base.WndProc(ref m);Composing=false;return;} if(m.Msg==0x302&&PasteRequested!=null&&PasteRequested())return; base.WndProc(ref m);}
+ }finally{ImmReleaseContext(Handle,context);}
+ }catch{}
+ }
+ protected override void WndProc(ref Message m){if(m.Msg==0x0007){base.WndProc(ref m);RestoreIme();if(IsHandleCreated)BeginInvoke(new Action(RestoreIme));return;}if(m.Msg==0x10D)Composing=true; if(m.Msg==0x10E){base.WndProc(ref m);Composing=false;return;} if(m.Msg==0x302&&PasteRequested!=null&&PasteRequested())return; base.WndProc(ref m);}
  protected override bool ProcessCmdKey(ref Message m,Keys key){if(!Composing&&key==(Keys.Control|Keys.V)&&PasteRequested!=null&&PasteRequested())return true;if(!Composing&&key==(Keys.Control|Keys.Enter)){SelectedText=Environment.NewLine;return true;}if(!Composing&&key==Keys.Enter){if(SendRequested!=null)SendRequested();return true;}return base.ProcessCmdKey(ref m,key);}
 }
+
+ // Shared theme renderer; native TextBox and native IME remain unchanged.
+ class SkinButton : Button {
+ public int Radius=10;
+ protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Round();}
+ public void Round(){
+ if(Width<2||Height<2)return;
+ int d=Math.Min(Radius*2,Math.Min(Width,Height));
+ using(var path=new System.Drawing.Drawing2D.GraphicsPath()){
+ path.AddArc(0,0,d,d,180,90);path.AddArc(Width-d-1,0,d,d,270,90);
+ path.AddArc(Width-d-1,Height-d-1,d,d,0,90);path.AddArc(0,Height-d-1,d,d,90,90);path.CloseFigure();
+ var previous=Region;Region=new Region(path);if(previous!=null)previous.Dispose();
+ }}
+ }
+ static class SkinTheme {
+ static Color C(string hex){return ColorTranslator.FromHtml("#"+hex);}
+ static readonly string[][] Palettes={
+ new[]{"0B1425","131F32","E5F3FF","8DAED1","12365B","63C7FF","008DFA","29639B"},
+ new[]{"DCEBFC","F5FAFF","152D4B","52749B","EAF4FF","075CCB","008AF5","B3D3F4"},
+ new[]{"F3F5F8","FFFFFF","202632","64748B","EDF2FA","145BD7","1464F4","D3DBE6"},
+ new[]{"202631","2A3240","F1F5F9","A7B4C7","353E4D","E1E8F3","1767E9","485569"},
+ new[]{"392174","FAF7FF","F6EDFF","D8C4FF","6840B4","FFFFFF","9251F4","A47BE7"},
+ new[]{"E8F6EA","FFFFFF","193B26","528266","D6F0D7","187C35","229B43","B6DCC0"}
+ };
+ static string FilePath {get{return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ChatGPT-InputHelper","skin.txt");}}
+ public static void Bind(Form form,ComboBox picker,TextBox input,Panel header,Panel title,Panel bar,Label heading,Label status,Button bind,Button send,Button download,Button update,Label dot){
+ Action apply=()=>{
+ int n=picker.SelectedIndex;if(n<0||n>=Palettes.Length)return;var a=Palettes[n];
+ Color bg=C(a[0]),surface=C(a[1]),fg=C(a[2]),muted=C(a[3]),button=C(a[4]),accent=C(a[5]),primary=C(a[6]),border=C(a[7]);
+ form.BackColor=bg;header.BackColor=bg;title.BackColor=bg;bar.BackColor=bg;
+ heading.ForeColor=fg;status.ForeColor=muted;input.BackColor=surface;input.ForeColor=(n==4)?C("302047"):fg;
+ input.BorderStyle=BorderStyle.FixedSingle;picker.BackColor=button;picker.ForeColor=fg;picker.FlatStyle=FlatStyle.Flat;
+ foreach(Button x in new[]{bind,send,download,update}){
+ x.FlatStyle=FlatStyle.Flat;x.FlatAppearance.BorderColor=border;x.FlatAppearance.BorderSize=1;
+ x.FlatAppearance.MouseOverBackColor=ControlPaint.Light(x==send?primary:button,0.15f);
+ x.FlatAppearance.MouseDownBackColor=ControlPaint.Dark(x==send?primary:button,0.12f);
+ x.BackColor=x==send?primary:button;x.ForeColor=x==send?Color.White:(x==download?accent:fg);
+ var rounded=x as SkinButton;if(rounded!=null){rounded.Radius=n==2?6:10;rounded.Round();}
+ }
+ dot.BackColor=update.BackColor;dot.ForeColor=C("22C55E");
+ try{System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath));System.IO.File.WriteAllText(FilePath,n.ToString());}catch{}
+ };
+ picker.SelectedIndexChanged+=(s,e)=>apply();
+ int index=2;try{int stored;if(int.TryParse(System.IO.File.ReadAllText(FilePath),out stored)&&stored>=0&&stored<6)index=stored;}catch{}
+ picker.SelectedIndex=index;
+ }
+ }

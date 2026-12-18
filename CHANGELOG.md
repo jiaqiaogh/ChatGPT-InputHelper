@@ -22,3 +22,9 @@ Base: 535f8d2e44799b7cd2731ccd91a7c2fa84d3940b
 ## v0.0.12
 Base: c3acdedbf3dca123a6e391e91b9bb04ebef86750
 - Move existing update button and green indicator to the right of the title row; remove separate update row. No update logic or IME changes.
+
+## v0.0.13
+Base: 250178ec26a56eb30c30819531934f5fcdc87a9e
+- Six selectable persistent skins using a shared native WinForms theme renderer.
+- On native input focus, select installed ABC layout if identifiable, request Chinese native mode and Chinese punctuation with half-width alphanumerics. No changes to other applications or Caps Lock.
+- Preserve existing send, attachment, docking and update logic. Legacy IME compliance and visual appearance require Windows testing.
