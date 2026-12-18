@@ -1,2 +1,2 @@
-Base c488e04f07ebf608efc48548c4343a0b14bfb951
-Program.cs: replace simulated text paste with direct ValuePattern.SetValue; retain existing confirmation and send invocation; version.
+Base 265d9fc9e7e3c06cab83170d87233e52b43bbbe9
+Program.cs: attachment recognition only, version metadata; text send unchanged.

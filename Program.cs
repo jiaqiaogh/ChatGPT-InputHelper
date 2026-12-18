@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.22.0")]
-[assembly: AssemblyFileVersion("0.0.22.0")]
+[assembly: AssemblyVersion("0.0.23.0")]
+[assembly: AssemblyFileVersion("0.0.23.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; Timer sendTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.22";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+ App(){Text="ABC Input x86 v0.0.23";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;FindTarget();SendButton();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -57,32 +57,39 @@ class App : Form {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,System.Text.StringBuilder name,int max);
  bool FileNameLike(string name){return System.Text.RegularExpressions.Regex.IsMatch(name??"",@"\.(zip|7z|rar|exe|msi|crx|pdf|docx?|xlsx?|pptx?|csv|txt|json|png|jpe?g|webp|gif|mp4|py|cs|js|md|tar|gz|diff)(?:$|[\s）)】])",System.Text.RegularExpressions.RegexOptions.IgnoreCase);}
  string downloadName; bool waitingPreview;
- string AttachmentName(AutomationElement node){
- string name=(node.Current.Name??"").Trim(), hint=(node.Current.HelpText??"")+" "+(node.Current.ItemStatus??"");
+ string AttachmentName(AutomationElement node,out bool verified){
+ verified=false;
+ string name=(node.Current.Name??"").Trim(),hint=(node.Current.HelpText??"")+" "+(node.Current.ItemStatus??"")+" "+(node.Current.AutomationId??"");
  object raw;
  if(node.TryGetCurrentPattern(ValuePattern.Pattern,out raw))hint+=" "+((ValuePattern)raw).Current.Value;
- // External URLs are not generated attachments, even if the label starts with Download.
- bool sandbox=hint.IndexOf("sandbox:/mnt/data/",StringComparison.OrdinalIgnoreCase)>=0;
- if(!sandbox&&System.Text.RegularExpressions.Regex.IsMatch(name+" "+hint,@"https?://|github\.com",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return null;
+ foreach(int id in new[]{30093,30094}){try{var prop=AutomationProperty.LookupById(id);if(prop!=null){object v=node.GetCurrentPropertyValue(prop,true);if(v is string)hint+=" "+(string)v;}}catch{}}
+ var sandbox=System.Text.RegularExpressions.Regex.Match(name+" "+hint,@"sandbox:/mnt/data/([^\s?#]+)",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ if(sandbox.Success){name=Uri.UnescapeDataString(sandbox.Groups[1].Value);verified=true;}
+ else{
+ if(System.Text.RegularExpressions.Regex.IsMatch(name+" "+hint,@"https?://|github\.com",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return null;
  name=System.Text.RegularExpressions.Regex.Replace(name,@"^(下载(?:附件|文件)?|Download(?: file| attachment)?)\s*[:：]?\s*","",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ name=System.Text.RegularExpressions.Regex.Replace(name,@"\s*[（(](?:下载|Download)[）)]$","",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ }
  if(!FileNameLike(name)||name.IndexOfAny(new[]{'/','\\',':','?','*','<','>','|'})>=0)return null;
  if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[^\r\n]+\.[a-zA-Z0-9]{1,5}$"))return null;
- // Unverified hyperlink labels alone cannot establish an attachment.
- if(node.Current.ControlType==ControlType.Hyperlink&&!sandbox)return null;
  return name;
  }
  void DownloadAttachment(){
  if(busy||awaitingSend||awaitingWrite||downloadChecks>0)return;
  try{FindWindow();if(target==IntPtr.Zero){status.Text="未检测到 ChatGPT";return;}
  var root=AutomationElement.FromHandle(target);
- var nodes=root.FindAll(TreeScope.Descendants,new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Hyperlink),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button)));
- AutomationElement chosen=null;string filename=null;
+ var nodes=root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.IsOffscreenProperty,false));
+ AutomationElement chosen=null;string filename=null;bool confirmed=false;int candidates=0;
  foreach(AutomationElement node in nodes){try{object raw;
- if(node.Current.IsOffscreen||!node.Current.IsEnabled||!node.TryGetCurrentPattern(InvokePattern.Pattern,out raw))continue;
+ if(!node.Current.IsEnabled||!node.TryGetCurrentPattern(InvokePattern.Pattern,out raw))continue;
  var rect=node.Current.BoundingRectangle;if(rect.IsEmpty||rect.Width<=0||rect.Height<=0)continue;
- string name=AttachmentName(node);if(name==null)continue;chosen=node;filename=name;
+ bool verified;string name=AttachmentName(node,out verified);if(name==null)continue;
+ if(confirmed&&!verified)continue;
+ if(verified&&!confirmed)candidates=0;
+ chosen=node;filename=name;confirmed=verified;candidates++;
  }catch{}}
- if(chosen==null){status.Text="未发现可确认的文件附件，请滚动到附件卡片";return;}
+ if(chosen==null){status.Text="未发现附件调用接口，请滚动到附件链接";return;}
+ if(!confirmed||candidates>1){if(MessageBox.Show(this,"下载当前识别到的文件？\n"+filename+(confirmed?"":"\n链接地址未由 ChatGPT 控件公开，请确认是附件。"),"确认附件",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;}
  downloadTarget=target;downloadName=filename;waitingPreview=true;
  ((InvokePattern)chosen.GetCurrentPattern(InvokePattern.Pattern)).Invoke();downloadChecks=40;status.Text="正在打开附件："+filename;
  }catch{downloadChecks=0;waitingPreview=false;status.Text="附件下载调用失败";}}

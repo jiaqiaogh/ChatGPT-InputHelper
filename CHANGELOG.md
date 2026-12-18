@@ -72,3 +72,7 @@ Base: 30690cba34854258f9c90ffc36e6f82a4709f3cd
 Base: c488e04f07ebf608efc48548c4343a0b14bfb951
 - Text sending uses UI Automation ValuePattern.SetValue and existing InvokePattern only. No clipboard, simulated keys or explicit focus transfer in text write path. Preserve draft on unsupported direct write. Attachment paste and other modules unchanged.
 - Chromium input-event compatibility requires live testing.
+
+## v0.0.23
+Base: 265d9fc9e7e3c06cab83170d87233e52b43bbbe9
+- Recognize visible invokable attachment links even when Chromium hides sandbox URL; require confirmation for unverified or multiple candidates. Inspect additional accessibility metadata. Keep direct Invoke and existing preview/save flow. Text sending unchanged.
