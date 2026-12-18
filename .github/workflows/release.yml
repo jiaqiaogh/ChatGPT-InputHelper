@@ -1,0 +1,49 @@
+name: Build and publish Windows x86
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows-x86:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION.txt -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Compile x86 binaries
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+          $wpf = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\WPF"
+          New-Item -ItemType Directory -Force release | Out-Null
+          & $csc /nologo /target:winexe /platform:x86 /codepage:65001 /optimize+ /out:release/ABCInput.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" "/r:$wpf\WindowsBase.dll" Program.cs UpdateAgent.cs
+          if ($LASTEXITCODE -ne 0) { throw "ABCInput compile failed" }
+          & $csc /nologo /target:winexe /platform:x86 /codepage:65001 /optimize+ /out:release/ABCUpdater.exe ABCUpdater.cs
+          if ($LASTEXITCODE -ne 0) { throw "ABCUpdater compile failed" }
+          Get-ChildItem release/*.exe | ForEach-Object {
+            $data = [System.IO.File]::ReadAllBytes($_.FullName)
+            $pe = [BitConverter]::ToInt32($data, 60)
+            if ([BitConverter]::ToUInt16($data, $pe + 4) -ne 0x14c) { throw "Not x86: $($_.Name)" }
+          }
+          $hash = (Get-FileHash release/ABCInput.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ABCInput.exe" | Set-Content release/SHA256.txt -Encoding ascii
+          (Get-FileHash release/ABCUpdater.exe -Algorithm SHA256).Hash.ToLowerInvariant() | Set-Content release/ABCUpdater.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ABC-Input-x86-v${{ steps.version.outputs.version }}
+          path: release/
+      - name: Publish versioned release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "v${{ steps.version.outputs.version }}"
+          gh release create $tag release/ABCInput.exe release/ABCUpdater.exe release/SHA256.txt release/ABCUpdater.sha256 --title "ABC Input x86 $tag" --notes "Windows x86 native ChatGPT input helper. SHA256 verified by auto-updater." --target $env:GITHUB_SHA
