@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.16.0")]
-[assembly: AssemblyFileVersion("0.0.16.0")]
+[assembly: AssemblyVersion("0.0.17.0")]
+[assembly: AssemblyFileVersion("0.0.17.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.16";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.17";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -176,16 +176,35 @@ class App : Form {
  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
  bool FocusTarget(){try{FindTarget();if(editor==null||target==IntPtr.Zero)return false;SetForegroundWindow(target);editor.SetFocus();if(GetForegroundWindow()!=target)return false;return Automation.Compare(AutomationElement.FocusedElement,editor);}catch{return false;}}
- void RedirectComposerFocus(){
- if(busy||awaitingSend||awaitingWrite||downloadChecks>0||target==IntPtr.Zero||GetForegroundWindow()!=target)return;
- try{var focused=AutomationElement.FocusedElement;if(focused==null)return;
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,IntPtr processId);
+ [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+ [DllImport("user32.dll")] static extern bool AttachThreadInput(uint source,uint destination,bool attach);
+ [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern IntPtr GetFocus();
+ bool ComposerFocused(){
+ try{
+ var focused=AutomationElement.FocusedElement;if(focused==null)return false;
  if(editor==null||!Automation.Compare(focused,editor)){
- string id=focused.Current.AutomationId??"";string name=(focused.Current.Name??"").ToLowerInvariant();
- if(id!="prompt-textarea"&&!name.Contains("询问 chatgpt")&&!name.Contains("ask chatgpt")&&!name.Contains("message chatgpt"))return;
+ string id=focused.Current.AutomationId??"",name=(focused.Current.Name??"").ToLowerInvariant();
+ if(id!="prompt-textarea"&&!name.Contains("询问 chatgpt")&&!name.Contains("ask chatgpt")&&!name.Contains("message chatgpt"))return false;
  FindTarget();
  }
- if(editor!=null&&Automation.Compare(AutomationElement.FocusedElement,editor)){SetForegroundWindow(Handle);Restore();}
- }catch{editor=null;}
+ return editor!=null&&Automation.Compare(AutomationElement.FocusedElement,editor);
+ }catch{editor=null;return false;}
+ }
+ bool HelperKeyboardFocused(){return GetForegroundWindow()==Handle&&GetFocus()==input.Handle;}
+ void RedirectComposerFocus(){
+ if(busy||awaitingSend||awaitingWrite||downloadChecks>0||target==IntPtr.Zero||GetForegroundWindow()!=target||!ComposerFocused())return;
+ uint own=GetCurrentThreadId(),other=GetWindowThreadProcessId(target,IntPtr.Zero);
+ bool attached=false;
+ try{
+ if(other!=0&&other!=own)attached=AttachThreadInput(own,other,true);
+ if(GetForegroundWindow()!=target||!ComposerFocused())return;
+ SetForegroundWindow(Handle);Activate();input.Focus();SetFocus(input.Handle);
+ }finally{if(attached)AttachThreadInput(own,other,false);}
+ if(GetForegroundWindow()==Handle){input.Focus();SetFocus(input.Handle);}
+ if(HelperKeyboardFocused()){input.SelectionStart=input.TextLength;input.SelectionLength=0;status.Text="已接管键盘输入 | Enter 发送";}
+ else status.Text="键盘焦点尚未转移，等待重试";
  }
  void Restore(){Activate();input.Focus();}
  bool PasteText(string draft,bool replace){try{if(!FocusTarget())return false;

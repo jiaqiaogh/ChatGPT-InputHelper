@@ -43,3 +43,8 @@ Base: 0601f48125a7fa88eee2409d313ebbfebc6605b9
 - Replace existing composer text with helper draft before verified send.
 - Add update button pulse, progress, retry and version tooltip; retain 60-second checks and manual install.
 - Existing IME flags retained; legacy ABC behavior, attachment retention and focus timing require Windows verification.
+
+## v0.0.17
+Base: 8827afc2b0a1bbdaad92b68a95f12786fc718663
+- Fix composer focus handoff using temporary Windows input-thread attachment, native SetFocus and foreground/keyboard focus verification; retry on subsequent existing timer ticks when composer remains focused.
+- Preserve all other modules and existing IME settings. Windows runtime verification required.
