@@ -45,10 +45,10 @@ class App : Form {
  if(node.TryGetCurrentPattern(ValuePattern.Pattern,out raw))hint+=" "+((ValuePattern)raw).Current.Value;
  // External URLs are not generated attachments, even if the label starts with Download.
  bool sandbox=hint.IndexOf("sandbox:/mnt/data/",StringComparison.OrdinalIgnoreCase)>=0;
- if(!sandbox&&System.Text.RegularExpressions.Regex.IsMatch(name+" "+hint,@"https?://|github\\.com",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return null;
- name=System.Text.RegularExpressions.Regex.Replace(name,@"^(下载(?:附件|文件)?|Download(?: file| attachment)?)\\s*[:：]?\\s*","",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
- if(!FileNameLike(name)||name.IndexOfAny(new[]{'/','\\\\',':','?','*','<','>','|'})>=0)return null;
- if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[^\\r\\n]+\\.[a-zA-Z0-9]{1,5}$"))return null;
+ if(!sandbox&&System.Text.RegularExpressions.Regex.IsMatch(name+" "+hint,@"https?://|github\.com",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return null;
+ name=System.Text.RegularExpressions.Regex.Replace(name,@"^(下载(?:附件|文件)?|Download(?: file| attachment)?)\s*[:：]?\s*","",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+ if(!FileNameLike(name)||name.IndexOfAny(new[]{'/','\\',':','?','*','<','>','|'})>=0)return null;
+ if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[^\r\n]+\.[a-zA-Z0-9]{1,5}$"))return null;
  // Unverified hyperlink labels alone cannot establish an attachment.
  if(node.Current.ControlType==ControlType.Hyperlink&&!sandbox)return null;
  return name;
