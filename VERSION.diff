@@ -1,2 +1,2 @@
-Base 6720a74548a9e9ae032f1364c2559b5ec618bca5
-Program.cs: attachment recognition, scoped preview download, remove diagnostics, version; save filename guard.
+Base df564e628c769afbbfc083fd5a6d189e9e485169
+Program.cs: match active attachment tab instead of requiring globally unique filename; version metadata.

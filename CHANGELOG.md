@@ -84,3 +84,7 @@ Base: dd001e31922d326666bfbd87c83270c0e8efe67f
 ## v0.0.25
 Base: 6720a74548a9e9ae032f1364c2559b5ec618bca5
 - Use observed Chinese UIA attachment preview button, selected tab, matching pane and file actions download button. Remove temporary diagnostics. Preserve send and existing save mechanism; verify save filename. No simulated input added.
+
+## v0.0.26
+Base: df564e628c769afbbfc083fd5a6d189e9e485169
+- Resolve duplicate attachment tabs by selecting only the currently selected matching tab; preserve preview and save APIs.

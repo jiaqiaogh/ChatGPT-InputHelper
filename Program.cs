@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.25.0")]
-[assembly: AssemblyFileVersion("0.0.25.0")]
+[assembly: AssemblyVersion("0.0.26.0")]
+[assembly: AssemblyFileVersion("0.0.26.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; Timer sendTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.25";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+ App(){Text="ABC Input x86 v0.0.26";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;FindTarget();SendButton();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -84,10 +84,14 @@ class App : Form {
  var root=AutomationElement.FromHandle(downloadTarget);
  var tabs=root.FindAll(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.TabItem),new PropertyCondition(AutomationElement.NameProperty,downloadName)));
  AutomationElement tab=null;int count=0;
- foreach(AutomationElement t in tabs){if(t.Current.AutomationId.StartsWith("app-shell-tab-app-shell-tab:",StringComparison.Ordinal)){tab=t;count++;}}
+ foreach(AutomationElement t in tabs){
+ if(!t.Current.AutomationId.StartsWith("app-shell-tab-app-shell-tab:",StringComparison.Ordinal))continue;
+ object pattern;if(!t.TryGetCurrentPattern(SelectionItemPattern.Pattern,out pattern))continue;
+ if(!((SelectionItemPattern)pattern).Current.IsSelected)continue;
+ tab=t;count++;
+ }
  if(count!=1)return false;
- object raw;if(!tab.TryGetCurrentPattern(SelectionItemPattern.Pattern,out raw))return false;
- var selection=(SelectionItemPattern)raw;if(!selection.Current.IsSelected){selection.Select();return false;}
+ object raw;
  string panelId="app-shell-tab-panel-"+tab.Current.AutomationId.Substring("app-shell-tab-".Length);
  var pane=root.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.AutomationIdProperty,panelId),new PropertyCondition(AutomationElement.NameProperty,downloadName),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Pane),new PropertyCondition(AutomationElement.IsOffscreenProperty,false)));
  if(pane==null)return false;
