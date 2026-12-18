@@ -1,2 +1,2 @@
-Base 30690cba34854258f9c90ffc36e6f82a4709f3cd
-Program.cs: status display and version only; send logic unchanged.
+Base c488e04f07ebf608efc48548c4343a0b14bfb951
+Program.cs: replace simulated text paste with direct ValuePattern.SetValue; retain existing confirmation and send invocation; version.

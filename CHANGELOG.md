@@ -67,3 +67,8 @@ Base: 3054f2f9675cd5b673cc6d86eb9da47a1ce2b51d
 ## v0.0.21
 Base: 30690cba34854258f9c90ffc36e6f82a4709f3cd
 - Hide intermediate send status messages and unify normal connected status. Keep existing send verification, retries, error messages, attachment and update status unchanged.
+
+## v0.0.22
+Base: c488e04f07ebf608efc48548c4343a0b14bfb951
+- Text sending uses UI Automation ValuePattern.SetValue and existing InvokePattern only. No clipboard, simulated keys or explicit focus transfer in text write path. Preserve draft on unsupported direct write. Attachment paste and other modules unchanged.
+- Chromium input-event compatibility requires live testing.
