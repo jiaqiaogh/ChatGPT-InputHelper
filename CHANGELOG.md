@@ -54,3 +54,8 @@ Base: f341370358831816671ada0b130d5613d835c232
 - Cache composer and send controls, refresh invalid controls; reverse focus handoff and bounded paste retries before a single send invocation.
 - Embed selected B ABC badge icon from approved preview (64px source).
 - IME, theme and update agent unchanged. Windows runtime testing required.
+
+## v0.0.19
+Base: fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc
+- Advance send immediately after paste; dedicated 35ms timer only while a send is pending. Keep elapsed-time retry spacing and six-second confirmation limits. Invoke send once per attempt; preserve draft on failure.
+- Existing cached controls, IME, attachment, docking, icon and updater unchanged. Sub-second target requires Windows measurement.

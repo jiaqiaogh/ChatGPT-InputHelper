@@ -1,4 +1,3 @@
-Base f341370358831816671ada0b130d5613d835c232
-Program.cs: cached controls, focus and paste retry, icon and version.
-Build: selected icon resource.
-Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/f341370358831816671ada0b130d5613d835c232...SourceCode
+Base fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc
+Program.cs: immediate send advancement and dedicated pending-send timer; version.
+Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc...SourceCode

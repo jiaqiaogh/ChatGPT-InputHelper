@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.18.0")]
-[assembly: AssemblyFileVersion("0.0.18.0")]
+[assembly: AssemblyVersion("0.0.19.0")]
+[assembly: AssemblyFileVersion("0.0.19.0")]
 class App : Form {
- NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
+ NativeInput input; Label status; Timer timer; Timer dockTimer; Timer sendTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.18";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+ App(){Text="ABC Input x86 v0.0.19";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;FindTarget();SendButton();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -49,7 +49,7 @@ class App : Form {
  pulse.Start();FormClosed+=(s,e)=>pulse.Dispose();
  var tip=new ToolTip();update.MouseEnter+=(s,e)=>tip.SetToolTip(update,UpdateAgent.VersionInfo);FormClosed+=(s,e)=>tip.Dispose();
  update.Click+=(s,e)=>UpdateAgent.RequestUpdate();updateDot.Click+=(s,e)=>UpdateAgent.RequestUpdate();
- timer=new Timer{Interval=500};timer.Tick+=(s,e)=>{if(busy)return;try{FindWindow();if(!awaitingWrite&&!awaitingSend&&editor==null&&target!=IntPtr.Zero){FindTarget();if(editor!=null)SendButton();}if(awaitingWrite)CheckWrite();else if(awaitingSend)CheckSent();if(downloadChecks>0)CheckDownloadDialog();else RedirectComposerFocus();}catch{editor=null;}};timer.Start(); dockTimer=new Timer{Interval=16};dockTimer.Tick+=(s,e)=>{try{DockTarget();}catch{}};dockTimer.Start();FormClosed+=(s,e)=>{dockTimer.Dispose();timer.Dispose();}; Shown+=(s,e)=>{FindTarget();SendButton();DockTarget();};
+ timer=new Timer{Interval=500};timer.Tick+=(s,e)=>{if(busy)return;try{FindWindow();if(!awaitingWrite&&!awaitingSend&&editor==null&&target!=IntPtr.Zero){FindTarget();if(editor!=null)SendButton();}if(downloadChecks>0)CheckDownloadDialog();else RedirectComposerFocus();}catch{editor=null;}};timer.Start(); sendTimer=new Timer{Interval=35};sendTimer.Tick+=(s,e)=>AdvanceSend(); dockTimer=new Timer{Interval=16};dockTimer.Tick+=(s,e)=>{try{DockTarget();}catch{}};dockTimer.Start();FormClosed+=(s,e)=>{dockTimer.Dispose();timer.Dispose();sendTimer.Dispose();}; Shown+=(s,e)=>{FindTarget();SendButton();DockTarget();};
  }
  int downloadChecks; IntPtr downloadTarget;
  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h,uint flags);
@@ -222,19 +222,28 @@ class App : Form {
  FindTarget();if(editor==null){status.Text="未识别输入框，保留草稿";return;}
  string draft=input.Text;bool same=Matches(draft);bool empty=Matches("");
  
- pendingDraft=draft;writeChecks=0;pasteAttempts=0;
+ pendingDraft=draft;writeChecks=0;pasteAttempts=0;writeClock.Restart();lastPasteMs=0;
  if(!same){pasteAttempts++;if(PasteText(draft,!empty))ownedDraft=draft;}
  awaitingWrite=true;status.Text="等待文字写入及发送按钮";
- }catch{status.Text="发送未确认，保留草稿";}finally{busy=false;Restore();}}
+ }catch{status.Text="发送未确认，保留草稿";}finally{busy=false;Restore();}
+ if(awaitingWrite){sendTimer.Start();AdvanceSend();}}
+ readonly Stopwatch writeClock=new Stopwatch(),sentClock=new Stopwatch(); long lastPasteMs;
+ void AdvanceSend(){
+ if(busy)return;
+ sendTimer.Stop();busy=true;
+ try{FindWindow();if(awaitingWrite)CheckWrite();if(awaitingSend)CheckSent();}
+ catch{awaitingWrite=false;awaitingSend=false;status.Text="发送未确认，保留草稿";}
+ finally{busy=false;if(awaitingWrite||awaitingSend)sendTimer.Start();}
+ }
  void CheckWrite(){
  try{FindTarget();if(editor!=null&&Matches(pendingDraft)){
  ownedDraft=pendingDraft;var button=SendButton();if(button!=null){
- awaitingWrite=false;sentDraft=pendingDraft;awaitingSend=true;sendChecks=0;
+ awaitingWrite=false;sentDraft=pendingDraft;awaitingSend=true;sendChecks=0;sentClock.Restart();
  ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();status.Text="等待发送确认";if(GetForegroundWindow()==target)Restore();return;}}
  }catch{awaitingWrite=false;awaitingSend=false;status.Text="发送按钮调用失败，保留草稿";if(GetForegroundWindow()==target)Restore();return;}
- if(writeChecks%3==2&&pasteAttempts<3&&editor!=null&&!Matches(pendingDraft)&&input.Text==pendingDraft&&(GetForegroundWindow()==Handle||GetForegroundWindow()==target)){pasteAttempts++;busy=true;try{PasteText(pendingDraft,!Matches(""));}finally{busy=false;Restore();}}
- if(++writeChecks>=12){awaitingWrite=false;status.Text="无法确认文字或发送按钮，请检查 ChatGPT";if(GetForegroundWindow()==target)Restore();}}
- void CheckSent(){FindTarget();if(editor!=null&&Matches("")){awaitingSend=false;ownedDraft=null;if(input.Text==sentDraft)input.Clear();status.Text="已发送 | Enter 发送";return;}if(++sendChecks>=12){awaitingSend=false;status.Text="发送未确认，保留草稿";}}
+ if(writeClock.ElapsedMilliseconds-lastPasteMs>=1500&&pasteAttempts<3&&editor!=null&&!Matches(pendingDraft)&&input.Text==pendingDraft&&(GetForegroundWindow()==Handle||GetForegroundWindow()==target)){pasteAttempts++;lastPasteMs=writeClock.ElapsedMilliseconds;try{PasteText(pendingDraft,!Matches(""));}finally{Restore();}}
+ if(writeClock.ElapsedMilliseconds>=6000){awaitingWrite=false;status.Text="无法确认文字或发送按钮，请检查 ChatGPT";if(GetForegroundWindow()==target)Restore();}}
+ void CheckSent(){FindTarget();if(editor!=null&&Matches("")){awaitingSend=false;ownedDraft=null;if(input.Text==sentDraft)input.Clear();status.Text="已发送 | Enter 发送";return;}if(sentClock.ElapsedMilliseconds>=6000){awaitingSend=false;status.Text="发送未确认，保留草稿";}}
  bool PasteAttachment(){if(!Clipboard.ContainsImage()&&!Clipboard.ContainsFileDropList())return false;try{if(!FocusTarget()){status.Text="未确认 ChatGPT 输入焦点，附件未传递";return true;}SendKeys.SendWait("^v");status.Text="已传递附件粘贴，请检查 ChatGPT 附件预览";return true;}catch{status.Text="附件粘贴失败";return true;}finally{Restore();}}
  void PasteFiles(string[] files){try{var list=new StringCollection();list.AddRange(files);Clipboard.SetFileDropList(list);PasteAttachment();}catch{status.Text="文件传递失败";}}
 }
