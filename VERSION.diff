@@ -1,43 +1,4 @@
---- v0.0.8/Program.cs
-+++ v0.0.9/Program.cs
-@@ -6,25 +6,31 @@
- using System.Reflection;
- using System.Runtime.InteropServices;
- using System.Collections.Specialized;
--[assembly: AssemblyVersion("0.0.8.0")]
--[assembly: AssemblyFileVersion("0.0.8.0")]
-+[assembly: AssemblyVersion("0.0.9.0")]
-+[assembly: AssemblyFileVersion("0.0.9.0")]
- class App : Form {
-  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
-  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
-- App(){Text="ABC Input x86 v0.0.8";Width=340;Height=240;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);
-+ App(){Text="ABC Input x86 v0.0.9";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
-  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
-- var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=72};
-- var bind=new Button{Text="识别输入框",AutoSize=true};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
-+ var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
-+ var bind=new Button{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
-  
-- status=new Label{Dock=DockStyle.Top,Height=28,Text="等待 ChatGPT"};
-- var download=new Button{Text="下载附件",AutoSize=true};download.Click+=(s,e)=>DownloadAttachment();
-- var send=new Button{Text="发送",AutoSize=true};send.Click+=(s,e)=>SendMessage();
-+ status=new Label{Dock=DockStyle.Top,Height=24,Text="● 等待 ChatGPT",ForeColor=Color.FromArgb(83,106,122),Padding=new Padding(10,3,0,0)};
-+ var download=new Button{Text="↓  下载附件",Dock=DockStyle.Top,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(231,241,254),ForeColor=Color.FromArgb(33,88,158)};download.Click+=(s,e)=>DownloadAttachment();
-+ var send=new Button{Text="↑  发送",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(36,109,217),ForeColor=Color.White};send.Click+=(s,e)=>SendMessage();
-  input.SendRequested=SendMessage;input.PasteRequested=PasteAttachment;
-  AllowDrop=true;input.AllowDrop=true;
-  DragEventHandler enter=(s,e)=>{e.Effect=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;};
-  DragEventHandler drop=(s,e)=>{var files=e.Data.GetData(DataFormats.FileDrop) as string[];if(files!=null)PasteFiles(files);};
-  DragEnter+=enter;DragDrop+=drop;input.DragEnter+=enter;input.DragDrop+=drop;
-- bar.Controls.AddRange(new Control[]{bind,download,send});Controls.Add(input);Controls.Add(bar);Controls.Add(status);
-+ bar.Controls.AddRange(new Control[]{bind,send});
-+ var header=new Panel{Dock=DockStyle.Top,Height=80,BackColor=Color.FromArgb(248,250,252)};
-+ var heading=new Label{Text="ABC INPUT   ·   32-bit",Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Top,Height=22,Padding=new Padding(10,2,0,0),ForeColor=Color.FromArgb(30,45,60)};
-+ header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(heading);
-+ Controls.Add(input);Controls.Add(bar);Controls.Add(header);
-+ UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing,
-+   message=>{if(!IsDisposed)status.Text=message;});
-  timer=new Timer{Interval=500};timer.Tick+=(s,e)=>{if(busy)return;try{FindWindow();if(awaitingWrite)CheckWrite();else if(awaitingSend)CheckSent();if(downloadChecks>0)CheckDownloadDialog();}catch{editor=null;}};timer.Start(); dockTimer=new Timer{Interval=16};dockTimer.Tick+=(s,e)=>{try{DockTarget();}catch{}};dockTimer.Start();FormClosed+=(s,e)=>{dockTimer.Dispose();timer.Dispose();}; Shown+=(s,e)=>{FindWindow();DockTarget();};
-  }
-  int downloadChecks; IntPtr downloadTarget;
+Base 45dca452faf1ec27cb10cbed91091ba681e210f5
+Program.cs: version 0.0.9 -> 0.0.10; replace DownloadAttachment and add AttachmentName/TryPreviewDownload; adjust CheckDownloadDialog only.
+Workflow: main -> SourceCode (push and publish condition).
+Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/45dca452faf1ec27cb10cbed91091ba681e210f5...SourceCode

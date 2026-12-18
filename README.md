@@ -2,7 +2,7 @@
 Unofficial 32-bit Windows native input helper for the official ChatGPT Windows app.
 
 ## Release
-Run the GitHub Actions workflow `Build and publish Windows x86` on the `main` branch.
+Run the GitHub Actions workflow `Build and publish Windows x86` on the `SourceCode` branch.
 Download `ABCInput.exe` and `ABCUpdater.exe` from the same GitHub Release; keep both files together in a writable directory.
 
 ## Behavior
