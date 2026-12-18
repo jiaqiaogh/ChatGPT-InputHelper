@@ -63,3 +63,7 @@ Base: fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc
 ## v0.0.20
 Base: 3054f2f9675cd5b673cc6d86eb9da47a1ce2b51d
 - Disable maximize and minimize window controls. Preserve docking and automatic hide/restore.
+
+## v0.0.21
+Base: 30690cba34854258f9c90ffc36e6f82a4709f3cd
+- Hide intermediate send status messages and unify normal connected status. Keep existing send verification, retries, error messages, attachment and update status unchanged.

@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.20.0")]
-[assembly: AssemblyFileVersion("0.0.20.0")]
+[assembly: AssemblyVersion("0.0.21.0")]
+[assembly: AssemblyFileVersion("0.0.21.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; Timer sendTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.20";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+ App(){Text="ABC Input x86 v0.0.21";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;FindTarget();SendButton();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -123,7 +123,7 @@ class App : Form {
  void FindWindow(){
  if(target!=IntPtr.Zero&&IsWindow(target))return;
  IntPtr h=IntPtr.Zero;foreach(var p in Process.GetProcessesByName("ChatGPT")){try{if(p.MainWindowHandle!=IntPtr.Zero){h=p.MainWindowHandle;break;}}catch{}finally{p.Dispose();}}
- if(h!=target){target=h;editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;ownedDraft=null;status.Text=h==IntPtr.Zero?"等待 ChatGPT | x86":"已连接 ChatGPT | Enter 发送";}
+ if(h!=target){target=h;editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;ownedDraft=null;status.Text=h==IntPtr.Zero?"等待 ChatGPT | x86":"● 已连接 ChatGPT";}
  }
  [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left,Top,Right,Bottom; }
  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out RECT r);
@@ -154,7 +154,7 @@ class App : Form {
  void FindTarget(){FindWindow();if(EditorValid())return;cachedSend=null;if(target==IntPtr.Zero){status.Text="未检测到 ChatGPT";return;}editor=null;IntPtr h=target;
  try{var root=AutomationElement.FromHandle(h);var all=root.FindAll(TreeScope.Descendants,new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Document)));AutomationElement match=null;int count=0;
  foreach(AutomationElement a in all){string n=(a.Current.Name??"").ToLowerInvariant();string id=a.Current.AutomationId??"";object pat;if((id=="prompt-textarea"||n.Contains("询问 chatgpt")||n.Contains("ask chatgpt")||n.Contains("message chatgpt"))&&a.TryGetCurrentPattern(ValuePattern.Pattern,out pat)&&!((ValuePattern)pat).Current.IsReadOnly){match=a;count++;}}
- if(count==1){editor=match;status.Text="已识别 ChatGPT 输入框 | x86";}else status.Text="已检测 ChatGPT；未找到可写输入框 | x86";
+ if(count==1){editor=match;status.Text="● 已连接 ChatGPT";}else status.Text="已检测 ChatGPT；未找到可写输入框 | x86";
  }catch{status.Text="已检测 ChatGPT；无法读取输入框";}}
  bool EditorValid(){try{object raw;return editor!=null&&!editor.Current.IsOffscreen&&editor.Current.IsEnabled&&editor.TryGetCurrentPattern(ValuePattern.Pattern,out raw)&&!((ValuePattern)raw).Current.IsReadOnly;}catch{return false;}}
  string Normalize(string value){return (value??"").Replace("\r\n","\n").Replace("\r","\n");}
@@ -211,8 +211,8 @@ class App : Form {
  SetForegroundWindow(Handle);Activate();input.Focus();SetFocus(input.Handle);
  }finally{if(attached)AttachThreadInput(own,other,false);}
  if(GetForegroundWindow()==Handle){input.Focus();SetFocus(input.Handle);}
- if(HelperKeyboardFocused()){input.SelectionStart=input.TextLength;input.SelectionLength=0;status.Text="已接管键盘输入 | Enter 发送";}
- else status.Text="键盘焦点尚未转移，等待重试";
+ if(HelperKeyboardFocused()){input.SelectionStart=input.TextLength;input.SelectionLength=0;status.Text="● 已连接 ChatGPT";}
+ 
  }
  void Restore(){Activate();input.Focus();}
  bool PasteText(string draft,bool replace){try{if(!FocusTarget())return false;
@@ -224,7 +224,7 @@ class App : Form {
  
  pendingDraft=draft;writeChecks=0;pasteAttempts=0;writeClock.Restart();lastPasteMs=0;
  if(!same){pasteAttempts++;if(PasteText(draft,!empty))ownedDraft=draft;}
- awaitingWrite=true;status.Text="等待文字写入及发送按钮";
+ awaitingWrite=true;
  }catch{status.Text="发送未确认，保留草稿";}finally{busy=false;Restore();}
  if(awaitingWrite){sendTimer.Start();AdvanceSend();}}
  readonly Stopwatch writeClock=new Stopwatch(),sentClock=new Stopwatch(); long lastPasteMs;
@@ -239,11 +239,11 @@ class App : Form {
  try{FindTarget();if(editor!=null&&Matches(pendingDraft)){
  ownedDraft=pendingDraft;var button=SendButton();if(button!=null){
  awaitingWrite=false;sentDraft=pendingDraft;awaitingSend=true;sendChecks=0;sentClock.Restart();
- ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();status.Text="等待发送确认";if(GetForegroundWindow()==target)Restore();return;}}
+ ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();if(GetForegroundWindow()==target)Restore();return;}}
  }catch{awaitingWrite=false;awaitingSend=false;status.Text="发送按钮调用失败，保留草稿";if(GetForegroundWindow()==target)Restore();return;}
  if(writeClock.ElapsedMilliseconds-lastPasteMs>=1500&&pasteAttempts<3&&editor!=null&&!Matches(pendingDraft)&&input.Text==pendingDraft&&(GetForegroundWindow()==Handle||GetForegroundWindow()==target)){pasteAttempts++;lastPasteMs=writeClock.ElapsedMilliseconds;try{PasteText(pendingDraft,!Matches(""));}finally{Restore();}}
  if(writeClock.ElapsedMilliseconds>=6000){awaitingWrite=false;status.Text="无法确认文字或发送按钮，请检查 ChatGPT";if(GetForegroundWindow()==target)Restore();}}
- void CheckSent(){FindTarget();if(editor!=null&&Matches("")){awaitingSend=false;ownedDraft=null;if(input.Text==sentDraft)input.Clear();status.Text="已发送 | Enter 发送";return;}if(sentClock.ElapsedMilliseconds>=6000){awaitingSend=false;status.Text="发送未确认，保留草稿";}}
+ void CheckSent(){FindTarget();if(editor!=null&&Matches("")){awaitingSend=false;ownedDraft=null;if(input.Text==sentDraft)input.Clear();status.Text="● 已连接 ChatGPT";return;}if(sentClock.ElapsedMilliseconds>=6000){awaitingSend=false;status.Text="发送未确认，保留草稿";}}
  bool PasteAttachment(){if(!Clipboard.ContainsImage()&&!Clipboard.ContainsFileDropList())return false;try{if(!FocusTarget()){status.Text="未确认 ChatGPT 输入焦点，附件未传递";return true;}SendKeys.SendWait("^v");status.Text="已传递附件粘贴，请检查 ChatGPT 附件预览";return true;}catch{status.Text="附件粘贴失败";return true;}finally{Restore();}}
  void PasteFiles(string[] files){try{var list=new StringCollection();list.AddRange(files);Clipboard.SetFileDropList(list);PasteAttachment();}catch{status.Text="文件传递失败";}}
 }

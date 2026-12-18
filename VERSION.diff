@@ -1,2 +1,2 @@
-Base 3054f2f9675cd5b673cc6d86eb9da47a1ce2b51d
-Program.cs: MaximizeBox=false; MinimizeBox=false; version only.
+Base 30690cba34854258f9c90ffc36e6f82a4709f3cd
+Program.cs: status display and version only; send logic unchanged.
