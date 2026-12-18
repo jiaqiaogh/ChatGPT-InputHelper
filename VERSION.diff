@@ -1,3 +1,2 @@
-Base fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc
-Program.cs: immediate send advancement and dedicated pending-send timer; version.
-Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc...SourceCode
+Base 3054f2f9675cd5b673cc6d86eb9da47a1ce2b51d
+Program.cs: MaximizeBox=false; MinimizeBox=false; version only.

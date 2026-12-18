@@ -59,3 +59,7 @@ Base: f341370358831816671ada0b130d5613d835c232
 Base: fedc7b7cbd7ee57d9ab303174c0a5d3819b649bc
 - Advance send immediately after paste; dedicated 35ms timer only while a send is pending. Keep elapsed-time retry spacing and six-second confirmation limits. Invoke send once per attempt; preserve draft on failure.
 - Existing cached controls, IME, attachment, docking, icon and updater unchanged. Sub-second target requires Windows measurement.
+
+## v0.0.20
+Base: 3054f2f9675cd5b673cc6d86eb9da47a1ce2b51d
+- Disable maximize and minimize window controls. Preserve docking and automatic hide/restore.
