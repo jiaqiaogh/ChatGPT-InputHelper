@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.15.0")]
-[assembly: AssemblyFileVersion("0.0.15.0")]
+[assembly: AssemblyVersion("0.0.16.0")]
+[assembly: AssemblyFileVersion("0.0.16.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.15";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.16";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -38,9 +38,18 @@ class App : Form {
  SkinTheme.Bind(this,input,header,titleRow,bar,heading,status,bind,send,download,update,updateDot);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
  UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,
-   message=>{if(!IsDisposed)status.Text=message;},available=>{updateDot.Visible=available;});
+   message=>{if(!IsDisposed)status.Text=message;},available=>{updateDot.Visible=available;},(state,percent)=>{
+ update.Text=state;update.Progress=percent;update.Invalidate();
+ update.Enabled=state!="下载中"&&state!="校验中"&&state!="正在重启";
+ update.BackColor=state=="立即更新"?Color.FromArgb(167,232,177):state=="重试更新"?Color.FromArgb(255,218,218):Color.FromArgb(214,240,215);
+ updateDot.BackColor=update.BackColor;
+ });
+ var pulse=new Timer{Interval=100};int phase=0;
+ pulse.Tick+=(s,e)=>{if(update.Text=="立即更新"){phase=(phase+1)%20;update.BackColor=Color.FromArgb(167+Math.Abs(10-phase)*4,232,177+Math.Abs(10-phase)*3);updateDot.BackColor=update.BackColor;}};
+ pulse.Start();FormClosed+=(s,e)=>pulse.Dispose();
+ var tip=new ToolTip();update.MouseEnter+=(s,e)=>tip.SetToolTip(update,UpdateAgent.VersionInfo);FormClosed+=(s,e)=>tip.Dispose();
  update.Click+=(s,e)=>UpdateAgent.RequestUpdate();updateDot.Click+=(s,e)=>UpdateAgent.RequestUpdate();
- timer=new Timer{Interval=500};timer.Tick+=(s,e)=>{if(busy)return;try{FindWindow();if(awaitingWrite)CheckWrite();else if(awaitingSend)CheckSent();if(downloadChecks>0)CheckDownloadDialog();}catch{editor=null;}};timer.Start(); dockTimer=new Timer{Interval=16};dockTimer.Tick+=(s,e)=>{try{DockTarget();}catch{}};dockTimer.Start();FormClosed+=(s,e)=>{dockTimer.Dispose();timer.Dispose();}; Shown+=(s,e)=>{FindWindow();DockTarget();};
+ timer=new Timer{Interval=500};timer.Tick+=(s,e)=>{if(busy)return;try{FindWindow();if(awaitingWrite)CheckWrite();else if(awaitingSend)CheckSent();if(downloadChecks>0)CheckDownloadDialog();else RedirectComposerFocus();}catch{editor=null;}};timer.Start(); dockTimer=new Timer{Interval=16};dockTimer.Tick+=(s,e)=>{try{DockTarget();}catch{}};dockTimer.Start();FormClosed+=(s,e)=>{dockTimer.Dispose();timer.Dispose();}; Shown+=(s,e)=>{FindWindow();DockTarget();};
  }
  int downloadChecks; IntPtr downloadTarget;
  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h,uint flags);
@@ -167,16 +176,27 @@ class App : Form {
  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
  bool FocusTarget(){try{FindTarget();if(editor==null||target==IntPtr.Zero)return false;SetForegroundWindow(target);editor.SetFocus();if(GetForegroundWindow()!=target)return false;return Automation.Compare(AutomationElement.FocusedElement,editor);}catch{return false;}}
+ void RedirectComposerFocus(){
+ if(busy||awaitingSend||awaitingWrite||downloadChecks>0||target==IntPtr.Zero||GetForegroundWindow()!=target)return;
+ try{var focused=AutomationElement.FocusedElement;if(focused==null)return;
+ if(editor==null||!Automation.Compare(focused,editor)){
+ string id=focused.Current.AutomationId??"";string name=(focused.Current.Name??"").ToLowerInvariant();
+ if(id!="prompt-textarea"&&!name.Contains("询问 chatgpt")&&!name.Contains("ask chatgpt")&&!name.Contains("message chatgpt"))return;
+ FindTarget();
+ }
+ if(editor!=null&&Automation.Compare(AutomationElement.FocusedElement,editor)){SetForegroundWindow(Handle);Restore();}
+ }catch{editor=null;}
+ }
  void Restore(){Activate();input.Focus();}
  bool PasteText(string draft,bool replace){try{if(!FocusTarget())return false;
  if(replace){object raw;if(editor.TryGetCurrentPattern(TextPattern.Pattern,out raw)){((TextPattern)raw).DocumentRange.Select();}else{SendKeys.SendWait("^a");}}
  Clipboard.SetText(draft);SendKeys.SendWait("^v");return true;}catch{return false;}}
  void SendMessage(){if(input.Composing||busy||awaitingSend||awaitingWrite||String.IsNullOrWhiteSpace(input.Text))return;busy=true;try{
  FindTarget();if(editor==null){status.Text="未识别输入框，保留草稿";return;}
- string draft=input.Text;bool same=Matches(draft);bool empty=Matches("");bool owned=ownedDraft!=null&&Matches(ownedDraft);
- if(!same&&!empty&&!owned){status.Text="ChatGPT 有其他草稿或无法读取，请检查";return;}
+ string draft=input.Text;bool same=Matches(draft);bool empty=Matches("");
+ 
  pendingDraft=draft;writeChecks=0;
- if(!same){if(!PasteText(draft,!empty&&owned)){status.Text="无法传递文字，保留草稿";return;}ownedDraft=draft;}
+ if(!same){if(!PasteText(draft,!empty)){status.Text="无法传递文字，保留草稿";return;}ownedDraft=draft;}
  awaitingWrite=true;status.Text="等待文字写入及发送按钮";
  }catch{status.Text="发送未确认，保留草稿";}finally{busy=false;Restore();}}
  void CheckWrite(){
@@ -231,7 +251,8 @@ class NativeInput : TextBox {
 
  // Shared theme renderer; native TextBox and native IME remain unchanged.
  class SkinButton : Button {
- public int Radius=10;
+ public int Radius=10; public int Progress=-1;
+ protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(Progress>=0){using(var brush=new SolidBrush(Color.FromArgb(160,34,155,67)))e.Graphics.FillRectangle(brush,0,Height-4,Width*Math.Min(100,Progress)/100,4);}}
  protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Round();}
  public void Round(){
  if(Width<2||Height<2)return;

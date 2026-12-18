@@ -36,3 +36,10 @@ Base: 3854078abcd8c95ce913e77c71eb2da11b036494
 ## v0.0.15
 Base: 40ba9d331cfa7ac65ce46f307cfeeecbeae53076
 - Retain the existing F green palette only; remove skin selector, other palettes and skin selection persistence. Keep shared renderer and all functional logic unchanged.
+
+## v0.0.16
+Base: 0601f48125a7fa88eee2409d313ebbfebc6605b9
+- Redirect verified ChatGPT composer focus to helper when idle; reuse existing focus restoration and IME defaults.
+- Replace existing composer text with helper draft before verified send.
+- Add update button pulse, progress, retry and version tooltip; retain 60-second checks and manual install.
+- Existing IME flags retained; legacy ABC behavior, attachment retention and focus timing require Windows verification.

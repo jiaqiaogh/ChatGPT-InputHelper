@@ -1,3 +1,4 @@
-Base 40ba9d331cfa7ac65ce46f307cfeeecbeae53076
-Program.cs: green-only skin and version.
-Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/40ba9d331cfa7ac65ce46f307cfeeecbeae53076...SourceCode
+Base 0601f48125a7fa88eee2409d313ebbfebc6605b9
+Program.cs: composer focus redirect, draft replacement, update feedback UI, version.
+UpdateAgent.cs: update feedback and download progress.
+Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/0601f48125a7fa88eee2409d313ebbfebc6605b9...SourceCode
