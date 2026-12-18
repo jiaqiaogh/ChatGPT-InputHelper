@@ -80,3 +80,7 @@ Base: 265d9fc9e7e3c06cab83170d87233e52b43bbbe9
 ## v0.0.24
 Base: dd001e31922d326666bfbd87c83270c0e8efe67f
 - Temporary read-only UIA diagnostic button; local report with explicit save. No changes to send or download execution. Future operations must use direct APIs, no simulated input fallback.
+
+## v0.0.25
+Base: 6720a74548a9e9ae032f1364c2559b5ec618bca5
+- Use observed Chinese UIA attachment preview button, selected tab, matching pane and file actions download button. Remove temporary diagnostics. Preserve send and existing save mechanism; verify save filename. No simulated input added.

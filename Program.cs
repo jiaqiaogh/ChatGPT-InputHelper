@@ -6,18 +6,18 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.24.0")]
-[assembly: AssemblyFileVersion("0.0.24.0")]
+[assembly: AssemblyVersion("0.0.25.0")]
+[assembly: AssemblyFileVersion("0.0.25.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; Timer sendTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.24";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+ App(){Text="ABC Input x86 v0.0.25";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;FindTarget();SendButton();if(editor==null)status.Text="未识别，请打开聊天输入框";};
  
  status=new Label{Dock=DockStyle.Top,Height=24,Text="● 等待 ChatGPT",ForeColor=Color.FromArgb(83,106,122),Padding=new Padding(10,3,0,0)};
- var download=new SkinButton{Text="↓  下载附件",Dock=DockStyle.Top,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(231,241,254),ForeColor=Color.FromArgb(33,88,158)};download.Click+=(s,e)=>DownloadAttachment(); var inspect=new SkinButton{Text="附件控件检测",Dock=DockStyle.Top,Height=30,FlatStyle=FlatStyle.Flat};inspect.Click+=(s,e)=>InspectAttachment();
+ var download=new SkinButton{Text="↓  下载附件",Dock=DockStyle.Top,Height=40,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(231,241,254),ForeColor=Color.FromArgb(33,88,158)};download.Click+=(s,e)=>DownloadAttachment();
  var send=new SkinButton{Text="↑  发送",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(36,109,217),ForeColor=Color.White};send.Click+=(s,e)=>SendMessage();
  input.SendRequested=SendMessage;input.PasteRequested=PasteAttachment;
  AllowDrop=true;input.AllowDrop=true;
@@ -27,14 +27,14 @@ class App : Form {
  bar.Controls.AddRange(new Control[]{bind,send});
  bar.Resize+=(s,e)=>{bind.Width=Math.Max(100,(bar.ClientSize.Width-32)/2);send.Width=bind.Width;};
  bind.AutoSize=false;send.AutoSize=false;
- var header=new Panel{Dock=DockStyle.Top,Height=124,BackColor=Color.FromArgb(248,250,252)};
+ var header=new Panel{Dock=DockStyle.Top,Height=94,BackColor=Color.FromArgb(248,250,252)};
  var heading=new Label{Text="",Visible=false,Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Fill,Height=30,Padding=new Padding(10,6,0,0),ForeColor=Color.FromArgb(30,45,60)};
  var update=new SkinButton{Text="检查更新",TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(4,0,0,0),Dock=DockStyle.Right,Width=88,Height=30,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
  var updateDot=new Label{Text="●",ForeColor=Color.FromArgb(34,197,94),AutoSize=false,Width=14,Height=20,Visible=false,TextAlign=ContentAlignment.MiddleCenter};
  update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-17,5);};updateDot.Location=new Point(update.ClientSize.Width-17,5);
  var titleRow=new Panel{Dock=DockStyle.Top,Height=30};
  titleRow.Controls.Add(update);
- header.Controls.Add(inspect);header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(titleRow);
+ header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(titleRow);
  SkinTheme.Bind(this,input,header,titleRow,bar,heading,status,bind,send,download,update,updateDot);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
  UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,
@@ -57,76 +57,45 @@ class App : Form {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,System.Text.StringBuilder name,int max);
  bool FileNameLike(string name){return System.Text.RegularExpressions.Regex.IsMatch(name??"",@"\.(zip|7z|rar|exe|msi|crx|pdf|docx?|xlsx?|pptx?|csv|txt|json|png|jpe?g|webp|gif|mp4|py|cs|js|md|tar|gz|diff)(?:$|[\s）)】])",System.Text.RegularExpressions.RegexOptions.IgnoreCase);}
  string downloadName; bool waitingPreview;
- string AttachmentName(AutomationElement node,out bool verified){
- verified=false;
- string name=(node.Current.Name??"").Trim(),hint=(node.Current.HelpText??"")+" "+(node.Current.ItemStatus??"")+" "+(node.Current.AutomationId??"");
- object raw;
- if(node.TryGetCurrentPattern(ValuePattern.Pattern,out raw))hint+=" "+((ValuePattern)raw).Current.Value;
- foreach(int id in new[]{30093,30094}){try{var prop=AutomationProperty.LookupById(id);if(prop!=null){object v=node.GetCurrentPropertyValue(prop,true);if(v is string)hint+=" "+(string)v;}}catch{}}
- var sandbox=System.Text.RegularExpressions.Regex.Match(name+" "+hint,@"sandbox:/mnt/data/([^\s?#]+)",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
- if(sandbox.Success){name=Uri.UnescapeDataString(sandbox.Groups[1].Value);verified=true;}
- else{
- if(System.Text.RegularExpressions.Regex.IsMatch(name+" "+hint,@"https?://|github\.com",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return null;
- name=System.Text.RegularExpressions.Regex.Replace(name,@"^(下载(?:附件|文件)?|Download(?: file| attachment)?)\s*[:：]?\s*","",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
- name=System.Text.RegularExpressions.Regex.Replace(name,@"\s*[（(](?:下载|Download)[）)]$","",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
- }
- if(!FileNameLike(name)||name.IndexOfAny(new[]{'/','\\',':','?','*','<','>','|'})>=0)return null;
- if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[^\r\n]+\.[a-zA-Z0-9]{1,5}$"))return null;
- return name;
- }
- void InspectAttachment(){
- try{
- FindWindow();if(target==IntPtr.Zero){status.Text="未检测到 ChatGPT";return;}
- var root=AutomationElement.FromHandle(target);
- var nodes=root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.IsOffscreenProperty,false));
- var report=new System.Text.StringBuilder();report.AppendLine("Visible UIA controls: "+nodes.Count);
- foreach(AutomationElement node in nodes){try{
- var c=node.Current;var patterns=node.GetSupportedPatterns();
- report.AppendLine("Name="+c.Name+" | ID="+c.AutomationId+" | Type="+c.ControlType.ProgrammaticName+" | HWND="+c.NativeWindowHandle+" | Class="+c.ClassName+" | Enabled="+c.IsEnabled+" | Rect="+c.BoundingRectangle);
- report.Append("Patterns: ");foreach(var pat in patterns)report.Append(pat.ProgrammaticName+" ");report.AppendLine();
- report.AppendLine("HelpText="+c.HelpText+" | ItemStatus="+c.ItemStatus);
- foreach(int id in new[]{30091,30092,30093,30094,30095,30096,30100}){try{var prop=AutomationProperty.LookupById(id);if(prop!=null){object v=node.GetCurrentPropertyValue(prop,true);if(v!=AutomationElement.NotSupported)report.AppendLine(prop.ProgrammaticName+"="+v);}}catch{}}
- }catch{}}
- using(var dialog=new Form{Text="附件控件检测（仅本地读取）",Width=850,Height=600,StartPosition=FormStartPosition.CenterParent}){
- var box=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Both,WordWrap=false,Dock=DockStyle.Fill,Text=report.ToString()};
- var save=new Button{Text="保存检测报告",Dock=DockStyle.Bottom,Height=36};
- save.Click+=(s,e)=>{using(var picker=new SaveFileDialog{FileName="Attachment_UIA.txt",Filter="Text (*.txt)|*.txt"}){if(picker.ShowDialog(dialog)==DialogResult.OK)System.IO.File.WriteAllText(picker.FileName,report.ToString(),System.Text.Encoding.UTF8);}};
- dialog.Controls.Add(box);dialog.Controls.Add(save);dialog.ShowDialog(this);}
- }catch(Exception ex){status.Text="控件检测失败："+ex.Message;}
+ string AttachmentName(AutomationElement node){
+ var c=node.Current;if(c.ControlType!=ControlType.Button||!c.IsEnabled)return null;
+ string name=c.Name??"";const string prefix="打开 ",suffix=" 的预览";
+ if(!name.StartsWith(prefix,StringComparison.Ordinal)||!name.EndsWith(suffix,StringComparison.Ordinal))return null;
+ name=name.Substring(prefix.Length,name.Length-prefix.Length-suffix.Length);
+ if(String.IsNullOrWhiteSpace(name)||name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0||!FileNameLike(name))return null;
+ object raw;return node.TryGetCurrentPattern(InvokePattern.Pattern,out raw)?name:null;
  }
  void DownloadAttachment(){
  if(busy||awaitingSend||awaitingWrite||downloadChecks>0)return;
  try{FindWindow();if(target==IntPtr.Zero){status.Text="未检测到 ChatGPT";return;}
  var root=AutomationElement.FromHandle(target);
- var nodes=root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.IsOffscreenProperty,false));
- AutomationElement chosen=null;string filename=null;bool confirmed=false;int candidates=0;
- foreach(AutomationElement node in nodes){try{object raw;
- if(!node.Current.IsEnabled||!node.TryGetCurrentPattern(InvokePattern.Pattern,out raw))continue;
- var rect=node.Current.BoundingRectangle;if(rect.IsEmpty||rect.Width<=0||rect.Height<=0)continue;
- bool verified;string name=AttachmentName(node,out verified);if(name==null)continue;
- if(confirmed&&!verified)continue;
- if(verified&&!confirmed)candidates=0;
- chosen=node;filename=name;confirmed=verified;candidates++;
- }catch{}}
- if(chosen==null){status.Text="未发现附件调用接口，请滚动到附件链接";return;}
- if(!confirmed||candidates>1){if(MessageBox.Show(this,"下载当前识别到的文件？\n"+filename+(confirmed?"":"\n链接地址未由 ChatGPT 控件公开，请确认是附件。"),"确认附件",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;}
- downloadTarget=target;downloadName=filename;waitingPreview=true;
- ((InvokePattern)chosen.GetCurrentPattern(InvokePattern.Pattern)).Invoke();downloadChecks=40;status.Text="正在打开附件："+filename;
+ var thread=root.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.NameProperty,"对话"),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Group)));
+ if(thread==null){status.Text="未发现对话容器";return;}
+ var nodes=thread.FindAll(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button),new PropertyCondition(AutomationElement.IsOffscreenProperty,false)));
+ AutomationElement chosen=null;string filename=null;int candidates=0;
+ foreach(AutomationElement node in nodes){try{string name=AttachmentName(node);if(name==null)continue;chosen=node;filename=name;candidates++;}catch{}}
+ if(chosen==null){status.Text="未发现附件，请滚动到附件位置";return;}
+ if(candidates>1&&MessageBox.Show(this,"下载最后一个可见附件？\n"+filename,"确认附件",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+ downloadTarget=target;downloadName=filename;waitingPreview=true;downloadChecks=40;
+ ((InvokePattern)chosen.GetCurrentPattern(InvokePattern.Pattern)).Invoke();status.Text="正在打开附件："+filename;
  }catch{downloadChecks=0;waitingPreview=false;status.Text="附件下载调用失败";}}
  bool TryPreviewDownload(){
  if(!waitingPreview||!IsWindow(downloadTarget))return false;
  var root=AutomationElement.FromHandle(downloadTarget);
- var nodes=root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.IsOffscreenProperty,false));
- bool filenameVisible=false;AutomationElement button=null;int count=0;
- foreach(AutomationElement node in nodes){try{
- string name=(node.Current.Name??"").Trim();
- if(name==downloadName&&node.Current.ControlType!=ControlType.Hyperlink&&node.Current.ControlType!=ControlType.Button)filenameVisible=true;
- object raw;
- if(node.Current.ControlType==ControlType.Button&&node.Current.IsEnabled&&
- (name=="下载"||name=="下载文件"||name.Equals("Download",StringComparison.OrdinalIgnoreCase)||name.Equals("Download file",StringComparison.OrdinalIgnoreCase))&&node.TryGetCurrentPattern(InvokePattern.Pattern,out raw)){button=node;count++;}
- }catch{}}
- if(!filenameVisible||count!=1)return false;
- waitingPreview=false;((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();status.Text="已点击附件下载，等待保存窗口";return true;
+ var tabs=root.FindAll(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.TabItem),new PropertyCondition(AutomationElement.NameProperty,downloadName)));
+ AutomationElement tab=null;int count=0;
+ foreach(AutomationElement t in tabs){if(t.Current.AutomationId.StartsWith("app-shell-tab-app-shell-tab:",StringComparison.Ordinal)){tab=t;count++;}}
+ if(count!=1)return false;
+ object raw;if(!tab.TryGetCurrentPattern(SelectionItemPattern.Pattern,out raw))return false;
+ var selection=(SelectionItemPattern)raw;if(!selection.Current.IsSelected){selection.Select();return false;}
+ string panelId="app-shell-tab-panel-"+tab.Current.AutomationId.Substring("app-shell-tab-".Length);
+ var pane=root.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.AutomationIdProperty,panelId),new PropertyCondition(AutomationElement.NameProperty,downloadName),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Pane),new PropertyCondition(AutomationElement.IsOffscreenProperty,false)));
+ if(pane==null)return false;
+ var group=pane.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.NameProperty,"文件操作"),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Group)));
+ if(group==null)return false;
+ var buttons=group.FindAll(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.NameProperty,"下载"),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button),new PropertyCondition(AutomationElement.IsEnabledProperty,true),new PropertyCondition(AutomationElement.IsOffscreenProperty,false)));
+ if(buttons.Count!=1||!buttons[0].TryGetCurrentPattern(InvokePattern.Pattern,out raw))return false;
+ waitingPreview=false;((InvokePattern)raw).Invoke();status.Text="已调用附件下载，等待保存窗口";return true;
  }
  void CheckDownloadDialog(){
  if(--downloadChecks==0){waitingPreview=false;status.Text="未确认保存到桌面，请检查附件预览或默认下载目录";return;}
@@ -139,7 +108,7 @@ class App : Form {
  var edits=dialog.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit));AutomationElement filename=null;
  foreach(AutomationElement edit in edits){if(edit.Current.AutomationId=="1001"){if(filename!=null)return;filename=edit;}}
  if(filename==null)return;object raw;if(!filename.TryGetCurrentPattern(ValuePattern.Pattern,out raw))return;
- var value=(ValuePattern)raw;string name=System.IO.Path.GetFileName(value.Current.Value);if(String.IsNullOrWhiteSpace(name)||!FileNameLike(name))return;
+ var value=(ValuePattern)raw;string name=System.IO.Path.GetFileName(value.Current.Value);if(String.IsNullOrWhiteSpace(name)||!FileNameLike(name)||!String.Equals(name,downloadName,StringComparison.OrdinalIgnoreCase))return;
  string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);if(!System.IO.Directory.Exists(desktop))return;
  string path=System.IO.Path.Combine(desktop,name);int n=1;while(System.IO.File.Exists(path)||System.IO.Directory.Exists(path)){path=System.IO.Path.Combine(desktop,System.IO.Path.GetFileNameWithoutExtension(name)+" ("+(n++)+")"+System.IO.Path.GetExtension(name));}
  var save=dialog.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button),new PropertyCondition(AutomationElement.AutomationIdProperty,"1")));

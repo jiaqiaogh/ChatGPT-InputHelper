@@ -1,2 +1,2 @@
-Base dd001e31922d326666bfbd87c83270c0e8efe67f
-Program.cs: temporary attachment UIA diagnostics and version only.
+Base 6720a74548a9e9ae032f1364c2559b5ec618bca5
+Program.cs: attachment recognition, scoped preview download, remove diagnostics, version; save filename guard.
