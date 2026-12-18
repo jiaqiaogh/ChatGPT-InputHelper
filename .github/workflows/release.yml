@@ -23,7 +23,8 @@ jobs:
           $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
           $wpf = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\WPF"
           New-Item -ItemType Directory -Force release | Out-Null
-          & $csc /nologo /target:winexe /platform:x86 /codepage:65001 /optimize+ /out:release/ABCInput.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" "/r:$wpf\WindowsBase.dll" Program.cs UpdateAgent.cs
+          ./BuildIcon.ps1
+          & $csc /nologo /target:winexe /platform:x86 /codepage:65001 /optimize+ /win32icon:ABCInput.ico /out:release/ABCInput.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" "/r:$wpf\WindowsBase.dll" Program.cs UpdateAgent.cs
           if ($LASTEXITCODE -ne 0) { throw "ABCInput compile failed" }
           & $csc /nologo /target:winexe /platform:x86 /codepage:65001 /optimize+ /out:release/ABCUpdater.exe ABCUpdater.cs
           if ($LASTEXITCODE -ne 0) { throw "ABCUpdater compile failed" }

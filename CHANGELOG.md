@@ -48,3 +48,9 @@ Base: 0601f48125a7fa88eee2409d313ebbfebc6605b9
 Base: 8827afc2b0a1bbdaad92b68a95f12786fc718663
 - Fix composer focus handoff using temporary Windows input-thread attachment, native SetFocus and foreground/keyboard focus verification; retry on subsequent existing timer ticks when composer remains focused.
 - Preserve all other modules and existing IME settings. Windows runtime verification required.
+
+## v0.0.18
+Base: f341370358831816671ada0b130d5613d835c232
+- Cache composer and send controls, refresh invalid controls; reverse focus handoff and bounded paste retries before a single send invocation.
+- Embed selected B ABC badge icon from approved preview (64px source).
+- IME, theme and update agent unchanged. Windows runtime testing required.

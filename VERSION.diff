@@ -1,3 +1,4 @@
-Base 8827afc2b0a1bbdaad92b68a95f12786fc718663
-Program.cs: native keyboard focus handoff and version only.
-Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/8827afc2b0a1bbdaad92b68a95f12786fc718663...SourceCode
+Base f341370358831816671ada0b130d5613d835c232
+Program.cs: cached controls, focus and paste retry, icon and version.
+Build: selected icon resource.
+Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/f341370358831816671ada0b130d5613d835c232...SourceCode
