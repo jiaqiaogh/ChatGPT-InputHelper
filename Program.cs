@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.13.0")]
-[assembly: AssemblyFileVersion("0.0.13.0")]
+[assembly: AssemblyVersion("0.0.14.0")]
+[assembly: AssemblyFileVersion("0.0.14.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.13";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.14";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -27,16 +27,17 @@ class App : Form {
  bar.Controls.AddRange(new Control[]{bind,send});
  bar.Resize+=(s,e)=>{bind.Width=Math.Max(100,(bar.ClientSize.Width-32)/2);send.Width=bind.Width;};
  bind.AutoSize=false;send.AutoSize=false;
- var header=new Panel{Dock=DockStyle.Top,Height=126,BackColor=Color.FromArgb(248,250,252)};
- var heading=new Label{Text="ABC INPUT   ·   32-bit",Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Fill,Height=30,Padding=new Padding(10,6,0,0),ForeColor=Color.FromArgb(30,45,60)};
- var update=new SkinButton{Text="检查更新",TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(8,0,0,0),Dock=DockStyle.Right,Width=116,Height=30,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
- var updateDot=new Label{Text="●",ForeColor=Color.FromArgb(34,197,94),AutoSize=false,Width=20,Height=20,Visible=false,TextAlign=ContentAlignment.MiddleCenter};
- update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-24,5);};updateDot.Location=new Point(update.ClientSize.Width-24,5);
+ var header=new Panel{Dock=DockStyle.Top,Height=94,BackColor=Color.FromArgb(248,250,252)};
+ var heading=new Label{Text="",Visible=false,Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Fill,Height=30,Padding=new Padding(10,6,0,0),ForeColor=Color.FromArgb(30,45,60)};
+ var update=new SkinButton{Text="检查更新",TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(4,0,0,0),Dock=DockStyle.Right,Width=88,Height=30,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
+ var updateDot=new Label{Text="●",ForeColor=Color.FromArgb(34,197,94),AutoSize=false,Width=14,Height=20,Visible=false,TextAlign=ContentAlignment.MiddleCenter};
+ update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-17,5);};updateDot.Location=new Point(update.ClientSize.Width-17,5);
  var titleRow=new Panel{Dock=DockStyle.Top,Height=30};
- titleRow.Controls.Add(heading);titleRow.Controls.Add(update);
- var skin=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList,Height=28,IntegralHeight=true};
+ titleRow.Controls.Add(update);
+ var skin=new ComboBox{Dock=DockStyle.Right,Width=128,DropDownStyle=ComboBoxStyle.DropDownList,Height=28,IntegralHeight=true};
  skin.Items.AddRange(new object[]{"A · 深色科技","B · 玻璃晶透","C · 极简扁平","D · 深色简洁","E · 紫色悦动","F · 绿色清爽"});
- header.Controls.Add(download);header.Controls.Add(skin);header.Controls.Add(status);header.Controls.Add(titleRow);
+ titleRow.Controls.Add(skin);skin.BringToFront();
+ header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(titleRow);
  SkinTheme.Bind(this,skin,input,header,titleRow,bar,heading,status,bind,send,download,update,updateDot);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
  UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,

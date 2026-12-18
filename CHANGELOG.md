@@ -28,3 +28,7 @@ Base: 250178ec26a56eb30c30819531934f5fcdc87a9e
 - Six selectable persistent skins using a shared native WinForms theme renderer.
 - On native input focus, select installed ABC layout if identifiable, request Chinese native mode and Chinese punctuation with half-width alphanumerics. No changes to other applications or Caps Lock.
 - Preserve existing send, attachment, docking and update logic. Legacy IME compliance and visual appearance require Windows testing.
+
+## v0.0.14
+Base: 3854078abcd8c95ce913e77c71eb2da11b036494
+- Remove header branding, compact update button to 88 px and place 128 px skin selector immediately to its left. Remove separate skin row. No behavior changes.
