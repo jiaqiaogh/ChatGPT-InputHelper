@@ -76,3 +76,7 @@ Base: c488e04f07ebf608efc48548c4343a0b14bfb951
 ## v0.0.23
 Base: 265d9fc9e7e3c06cab83170d87233e52b43bbbe9
 - Recognize visible invokable attachment links even when Chromium hides sandbox URL; require confirmation for unverified or multiple candidates. Inspect additional accessibility metadata. Keep direct Invoke and existing preview/save flow. Text sending unchanged.
+
+## v0.0.24
+Base: dd001e31922d326666bfbd87c83270c0e8efe67f
+- Temporary read-only UIA diagnostic button; local report with explicit save. No changes to send or download execution. Future operations must use direct APIs, no simulated input fallback.
