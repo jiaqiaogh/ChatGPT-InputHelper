@@ -14,11 +14,14 @@ internal static class UpdateAgent {
  const string Api = "https://api.github.com/repos/jiaqiaogh/ChatGPT-InputHelper/releases/latest";
  const string AllowedAsset = "https://github.com/jiaqiaogh/ChatGPT-InputHelper/releases/download/";
  static int running;
+ static Action manual;
+ public static void RequestUpdate(){if(manual!=null)manual();}
  static System.Windows.Forms.Timer poll;
- public static void Begin(Form form, Func<bool> idle, Action<string> status) {
-   poll = new System.Windows.Forms.Timer { Interval = 300000 };
-   Action check = () => {
-     if (!idle() || Interlocked.Exchange(ref running, 1) != 0) return;
+ public static void Begin(Form form, Func<bool> idle, Action<string> status, Action<bool> indicator) {
+   poll = new System.Windows.Forms.Timer { Interval = 60000 };
+   Action<bool> check = install => {
+     if (install&&!idle()){status("请先发送或清空草稿，再更新");return;}
+     if (Interlocked.Exchange(ref running, 1) != 0){if(install)status("正在检测更新，请稍候");return;}
      ThreadPool.QueueUserWorkItem(_ => {
        try {
          ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
@@ -33,7 +36,9 @@ internal static class UpdateAgent {
          if (!Regex.IsMatch(tag, @"^v\d+\.\d+\.\d+$")) return;
          Version latest = new Version(tag.Substring(1));
          Version current = typeof(UpdateAgent).Assembly.GetName().Version;
-         if (latest <= current) return;
+         if (latest <= current) {if(!form.IsDisposed&&form.IsHandleCreated)form.BeginInvoke(new Action(()=>{indicator(false);if(install)status("当前已是最新版本");}));return;}
+         if(!form.IsDisposed&&form.IsHandleCreated)form.BeginInvoke(new Action(()=>{indicator(true);status("发现新版本 "+tag+"，点击检查更新安装");}));
+         if(!install)return;
          object[] assets = release["assets"] as object[];
          if (assets == null) return;
          string downloadUrl = null, hashUrl = null;
@@ -46,7 +51,7 @@ internal static class UpdateAgent {
            if (name == "ABCInput.exe") downloadUrl = url;
            if (name == "SHA256.txt") hashUrl = url;
          }
-         if (downloadUrl == null || hashUrl == null) return;
+         if (downloadUrl == null || hashUrl == null) {if(!form.IsDisposed&&form.IsHandleCreated)form.BeginInvoke(new Action(()=>status("新版文件尚未发布完整")));return;}
          string expected;
          using (var web = new WebClient()) {
            web.Headers.Add("User-Agent", "ABCInput-x86-updater");
@@ -80,13 +85,14 @@ internal static class UpdateAgent {
              form.Close();
            } catch (Exception e) { status("无法启动更新器：" + e.Message); }
          }));
-       } catch (WebException) { /* Network / release not yet available; keep running. */ }
+       } catch (WebException) { if(install&&!form.IsDisposed&&form.IsHandleCreated)form.BeginInvoke(new Action(()=>status("更新连接失败，请重试"))); }
          catch (Exception) { /* No destructive action on errors. */ }
        finally { Interlocked.Exchange(ref running, 0); }
      });
    };
-   form.Shown += (s,e) => check();
-   poll.Tick += (s,e) => check();
+   manual=()=>check(true);
+   form.Shown += (s,e) => check(false);
+   poll.Tick += (s,e) => check(false);
    form.FormClosed += (s,e) => poll.Dispose();
    poll.Start();
  }

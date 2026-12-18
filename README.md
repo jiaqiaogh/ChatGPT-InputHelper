@@ -11,7 +11,7 @@ Download `ABCInput.exe` and `ABCUpdater.exe` from the same GitHub Release; keep 
 - Windows UI Automation identifies ChatGPT and invokes the existing send button. Image paste and drag/drop rely on the current clipboard code.
 - The helper follows ChatGPT and docks at the right edge (v0.0.8 mechanism).
 - The `下载附件` button is at the top; automatic saving to Desktop is **not guaranteed** for all ChatGPT views.
-- On launch and every five minutes, checks the latest GitHub Release. Before replacing, downloads and SHA256-verifies the new main EXE. Skips installation while a draft is present.
+- On launch and every minute, checks the latest GitHub Release; shows a green indicator and installs only after clicking the update button. Before replacing, downloads and SHA256-verifies the new main EXE. Skips installation while a draft is present.
 - The separate `ABCUpdater.exe` waits for the old process to exit, replaces it with rollback backup, starts the new EXE and deletes the old backup on success. Never modifies the official ChatGPT installation.
 
 ## Update rules

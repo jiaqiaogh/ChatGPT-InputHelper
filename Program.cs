@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.10.0")]
-[assembly: AssemblyFileVersion("0.0.10.0")]
+[assembly: AssemblyVersion("0.0.11.0")]
+[assembly: AssemblyFileVersion("0.0.11.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.10";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.11";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new Button{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -25,12 +25,16 @@ class App : Form {
  DragEventHandler drop=(s,e)=>{var files=e.Data.GetData(DataFormats.FileDrop) as string[];if(files!=null)PasteFiles(files);};
  DragEnter+=enter;DragDrop+=drop;input.DragEnter+=enter;input.DragDrop+=drop;
  bar.Controls.AddRange(new Control[]{bind,send});
- var header=new Panel{Dock=DockStyle.Top,Height=80,BackColor=Color.FromArgb(248,250,252)};
+ var header=new Panel{Dock=DockStyle.Top,Height=114,BackColor=Color.FromArgb(248,250,252)};
  var heading=new Label{Text="ABC INPUT   ·   32-bit",Font=new Font(Font.FontFamily,10,FontStyle.Bold),Dock=DockStyle.Top,Height=22,Padding=new Padding(10,2,0,0),ForeColor=Color.FromArgb(30,45,60)};
- header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(heading);
+ var update=new Button{Text="检查更新",Dock=DockStyle.Top,Height=34,FlatStyle=FlatStyle.Flat,BackColor=Color.White};
+ var updateDot=new Label{Text="●",ForeColor=Color.FromArgb(34,197,94),AutoSize=false,Width=20,Height=20,Visible=false,TextAlign=ContentAlignment.MiddleCenter};
+ update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-24,7);};updateDot.Location=new Point(update.ClientSize.Width-24,7);
+ header.Controls.Add(update);header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(heading);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
- UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing,
-   message=>{if(!IsDisposed)status.Text=message;});
+ UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,
+   message=>{if(!IsDisposed)status.Text=message;},available=>{updateDot.Visible=available;});
+ update.Click+=(s,e)=>UpdateAgent.RequestUpdate();updateDot.Click+=(s,e)=>UpdateAgent.RequestUpdate();
  timer=new Timer{Interval=500};timer.Tick+=(s,e)=>{if(busy)return;try{FindWindow();if(awaitingWrite)CheckWrite();else if(awaitingSend)CheckSent();if(downloadChecks>0)CheckDownloadDialog();}catch{editor=null;}};timer.Start(); dockTimer=new Timer{Interval=16};dockTimer.Tick+=(s,e)=>{try{DockTarget();}catch{}};dockTimer.Start();FormClosed+=(s,e)=>{dockTimer.Dispose();timer.Dispose();}; Shown+=(s,e)=>{FindWindow();DockTarget();};
  }
  int downloadChecks; IntPtr downloadTarget;
@@ -183,6 +187,33 @@ class App : Form {
 }
 class NativeInput : TextBox {
  public bool Composing; public Action SendRequested; public Func<bool> PasteRequested;
- protected override void WndProc(ref Message m){if(m.Msg==0x10D)Composing=true; if(m.Msg==0x10E){base.WndProc(ref m);Composing=false;return;} if(m.Msg==0x302&&PasteRequested!=null&&PasteRequested())return; base.WndProc(ref m);}
+ [DllImport("imm32.dll")] static extern IntPtr ImmGetContext(IntPtr hwnd);
+ [DllImport("imm32.dll")] static extern bool ImmReleaseContext(IntPtr hwnd,IntPtr context);
+ [DllImport("imm32.dll")] static extern bool ImmGetOpenStatus(IntPtr context);
+ [DllImport("imm32.dll")] static extern bool ImmGetConversionStatus(IntPtr context,out uint conversion,out uint sentence);
+ [DllImport("imm32.dll")] static extern bool ImmSetOpenStatus(IntPtr context,bool open);
+ [DllImport("imm32.dll")] static extern bool ImmSetConversionStatus(IntPtr context,uint conversion,uint sentence);
+ [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+ bool saved, savedOpen; uint savedConversion,savedSentence; IntPtr savedLayout;
+ string StatePath {get{return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ChatGPT-InputHelper","ime-state.txt");}}
+ void RememberIme(){
+ if(Composing||!IsHandleCreated)return;IntPtr context=ImmGetContext(Handle);if(context==IntPtr.Zero)return;
+ try{uint conversion,sentence;if(!ImmGetConversionStatus(context,out conversion,out sentence))return;
+ savedLayout=GetKeyboardLayout(0);savedOpen=ImmGetOpenStatus(context);savedConversion=conversion;savedSentence=sentence;saved=true;
+ try{System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(StatePath));System.IO.File.WriteAllText(StatePath,savedLayout.ToInt64()+"|"+savedOpen+"|"+conversion+"|"+sentence);}catch{}
+ }finally{ImmReleaseContext(Handle,context);}
+ }
+ void RestoreIme(){
+ if(!saved){try{var fields=System.IO.File.ReadAllText(StatePath).Split('|');long layout;bool open;uint conversion,sentence;
+ if(fields.Length==4&&long.TryParse(fields[0],out layout)&&bool.TryParse(fields[1],out open)&&uint.TryParse(fields[2],out conversion)&&uint.TryParse(fields[3],out sentence)){savedLayout=new IntPtr(layout);savedOpen=open;savedConversion=conversion;savedSentence=sentence;saved=true;}}catch{}}
+ if(!saved||Composing||savedLayout!=GetKeyboardLayout(0))return;
+ IntPtr context=ImmGetContext(Handle);if(context==IntPtr.Zero)return;
+ try{uint conversion,sentence;if(!ImmGetConversionStatus(context,out conversion,out sentence))return;
+ if(ImmGetOpenStatus(context)!=savedOpen)ImmSetOpenStatus(context,savedOpen);
+ if(conversion!=savedConversion||sentence!=savedSentence)ImmSetConversionStatus(context,savedConversion,savedSentence);
+ }finally{ImmReleaseContext(Handle,context);}
+ }
+
+ protected override void WndProc(ref Message m){if(m.Msg==0x0008)RememberIme();if(m.Msg==0x0007){base.WndProc(ref m);RestoreIme();return;}if(m.Msg==0x10D)Composing=true; if(m.Msg==0x10E){base.WndProc(ref m);Composing=false;return;} if(m.Msg==0x302&&PasteRequested!=null&&PasteRequested())return; base.WndProc(ref m);}
  protected override bool ProcessCmdKey(ref Message m,Keys key){if(!Composing&&key==(Keys.Control|Keys.V)&&PasteRequested!=null&&PasteRequested())return true;if(!Composing&&key==(Keys.Control|Keys.Enter)){SelectedText=Environment.NewLine;return true;}if(!Composing&&key==Keys.Enter){if(SendRequested!=null)SendRequested();return true;}return base.ProcessCmdKey(ref m,key);}
 }

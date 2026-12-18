@@ -1,4 +1,4 @@
-Base 45dca452faf1ec27cb10cbed91091ba681e210f5
-Program.cs: version 0.0.9 -> 0.0.10; replace DownloadAttachment and add AttachmentName/TryPreviewDownload; adjust CheckDownloadDialog only.
-Workflow: main -> SourceCode (push and publish condition).
-Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/45dca452faf1ec27cb10cbed91091ba681e210f5...SourceCode
+Base 535f8d2e44799b7cd2731ccd91a7c2fa84d3940b
+Program.cs: update button and indicator, IME state preservation, version.
+UpdateAgent.cs: startup + 60s detection, manual installation only.
+Full diff: https://github.com/jiaqiaogh/ChatGPT-InputHelper/compare/535f8d2e44799b7cd2731ccd91a7c2fa84d3940b...SourceCode

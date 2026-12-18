@@ -12,3 +12,9 @@ Base: 45dca452faf1ec27cb10cbed91091ba681e210f5
 - Prefer last visible candidate; invoke unique preview download button only when matching filename is visible.
 - Preserve existing Desktop save dialog handling. Direct downloads and preview closing are not verified.
 - Align release workflow with renamed SourceCode branch. Input, docking and updater unchanged.
+
+## v0.0.11
+Base: 535f8d2e44799b7cd2731ccd91a7c2fa84d3940b
+- Check releases at startup and every 60 seconds; show green indicator; install only on user click.
+- Preserve native IME open/conversion/sentence state on focus loss and restore only for matching keyboard layout; retain ImeMode.NoControl. Save state locally for restart.
+- Attachment, send, docking and updater executable unchanged. Windows IME behavior requires real-device verification.
