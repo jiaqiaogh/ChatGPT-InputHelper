@@ -32,3 +32,7 @@ Base: 250178ec26a56eb30c30819531934f5fcdc87a9e
 ## v0.0.14
 Base: 3854078abcd8c95ce913e77c71eb2da11b036494
 - Remove header branding, compact update button to 88 px and place 128 px skin selector immediately to its left. Remove separate skin row. No behavior changes.
+
+## v0.0.15
+Base: 40ba9d331cfa7ac65ce46f307cfeeecbeae53076
+- Retain the existing F green palette only; remove skin selector, other palettes and skin selection persistence. Keep shared renderer and all functional logic unchanged.

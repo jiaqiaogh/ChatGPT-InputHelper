@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.14.0")]
-[assembly: AssemblyFileVersion("0.0.14.0")]
+[assembly: AssemblyVersion("0.0.15.0")]
+[assembly: AssemblyFileVersion("0.0.15.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; AutomationElement editor; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.14";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
+ App(){Text="ABC Input x86 v0.0.15";Width=340;Height=640;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;awaitingSend=false;awaitingWrite=false;FindTarget();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -34,11 +34,8 @@ class App : Form {
  update.Controls.Add(updateDot);update.Resize+=(s,e)=>{updateDot.Location=new Point(update.ClientSize.Width-17,5);};updateDot.Location=new Point(update.ClientSize.Width-17,5);
  var titleRow=new Panel{Dock=DockStyle.Top,Height=30};
  titleRow.Controls.Add(update);
- var skin=new ComboBox{Dock=DockStyle.Right,Width=128,DropDownStyle=ComboBoxStyle.DropDownList,Height=28,IntegralHeight=true};
- skin.Items.AddRange(new object[]{"A · 深色科技","B · 玻璃晶透","C · 极简扁平","D · 深色简洁","E · 紫色悦动","F · 绿色清爽"});
- titleRow.Controls.Add(skin);skin.BringToFront();
  header.Controls.Add(download);header.Controls.Add(status);header.Controls.Add(titleRow);
- SkinTheme.Bind(this,skin,input,header,titleRow,bar,heading,status,bind,send,download,update,updateDot);
+ SkinTheme.Bind(this,input,header,titleRow,bar,heading,status,bind,send,download,update,updateDot);
  Controls.Add(input);Controls.Add(bar);Controls.Add(header);
  UpdateAgent.Begin(this,()=>input.TextLength==0&&!busy&&!awaitingSend&&!awaitingWrite&&!input.Composing&&downloadChecks==0,
    message=>{if(!IsDisposed)status.Text=message;},available=>{updateDot.Visible=available;});
@@ -247,34 +244,20 @@ class NativeInput : TextBox {
  }
  static class SkinTheme {
  static Color C(string hex){return ColorTranslator.FromHtml("#"+hex);}
- static readonly string[][] Palettes={
- new[]{"0B1425","131F32","E5F3FF","8DAED1","12365B","63C7FF","008DFA","29639B"},
- new[]{"DCEBFC","F5FAFF","152D4B","52749B","EAF4FF","075CCB","008AF5","B3D3F4"},
- new[]{"F3F5F8","FFFFFF","202632","64748B","EDF2FA","145BD7","1464F4","D3DBE6"},
- new[]{"202631","2A3240","F1F5F9","A7B4C7","353E4D","E1E8F3","1767E9","485569"},
- new[]{"392174","FAF7FF","F6EDFF","D8C4FF","6840B4","FFFFFF","9251F4","A47BE7"},
- new[]{"E8F6EA","FFFFFF","193B26","528266","D6F0D7","187C35","229B43","B6DCC0"}
- };
- static string FilePath {get{return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ChatGPT-InputHelper","skin.txt");}}
- public static void Bind(Form form,ComboBox picker,TextBox input,Panel header,Panel title,Panel bar,Label heading,Label status,Button bind,Button send,Button download,Button update,Label dot){
- Action apply=()=>{
- int n=picker.SelectedIndex;if(n<0||n>=Palettes.Length)return;var a=Palettes[n];
+ static readonly string[] Palette={"E8F6EA","FFFFFF","193B26","528266","D6F0D7","187C35","229B43","B6DCC0"};
+ public static void Bind(Form form,TextBox input,Panel header,Panel title,Panel bar,Label heading,Label status,Button bind,Button send,Button download,Button update,Label dot){
+ var a=Palette;
  Color bg=C(a[0]),surface=C(a[1]),fg=C(a[2]),muted=C(a[3]),button=C(a[4]),accent=C(a[5]),primary=C(a[6]),border=C(a[7]);
  form.BackColor=bg;header.BackColor=bg;title.BackColor=bg;bar.BackColor=bg;
- heading.ForeColor=fg;status.ForeColor=muted;input.BackColor=surface;input.ForeColor=(n==4)?C("302047"):fg;
- input.BorderStyle=BorderStyle.FixedSingle;picker.BackColor=button;picker.ForeColor=fg;picker.FlatStyle=FlatStyle.Flat;
+ heading.ForeColor=fg;status.ForeColor=muted;input.BackColor=surface;input.ForeColor=fg;
+ input.BorderStyle=BorderStyle.FixedSingle;
  foreach(Button x in new[]{bind,send,download,update}){
  x.FlatStyle=FlatStyle.Flat;x.FlatAppearance.BorderColor=border;x.FlatAppearance.BorderSize=1;
  x.FlatAppearance.MouseOverBackColor=ControlPaint.Light(x==send?primary:button,0.15f);
  x.FlatAppearance.MouseDownBackColor=ControlPaint.Dark(x==send?primary:button,0.12f);
  x.BackColor=x==send?primary:button;x.ForeColor=x==send?Color.White:(x==download?accent:fg);
- var rounded=x as SkinButton;if(rounded!=null){rounded.Radius=n==2?6:10;rounded.Round();}
+ var rounded=x as SkinButton;if(rounded!=null){rounded.Radius=10;rounded.Round();}
  }
  dot.BackColor=update.BackColor;dot.ForeColor=C("22C55E");
- try{System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath));System.IO.File.WriteAllText(FilePath,n.ToString());}catch{}
- };
- picker.SelectedIndexChanged+=(s,e)=>apply();
- int index=2;try{int stored;if(int.TryParse(System.IO.File.ReadAllText(FilePath),out stored)&&stored>=0&&stored<6)index=stored;}catch{}
- picker.SelectedIndex=index;
  }
  }
