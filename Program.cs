@@ -6,12 +6,12 @@ using System.Windows.Automation;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Collections.Specialized;
-[assembly: AssemblyVersion("0.0.26.0")]
-[assembly: AssemblyFileVersion("0.0.26.0")]
+[assembly: AssemblyVersion("0.0.27.0")]
+[assembly: AssemblyFileVersion("0.0.27.0")]
 class App : Form {
  NativeInput input; Label status; Timer timer; Timer dockTimer; Timer sendTimer; AutomationElement editor,cachedSend; int pasteAttempts; IntPtr target; bool busy; bool awaitingSend; int sendChecks; string sentDraft; string ownedDraft; bool awaitingWrite; int writeChecks; string pendingDraft;
  [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new App());}
- App(){Text="ABC Input x86 v0.0.26";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+ App(){Text="ABC Input x86 v0.0.27";Width=340;Height=640;MaximizeBox=false;MinimizeBox=false;TopMost=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  input=new NativeInput{Multiline=true,Dock=DockStyle.Fill,ImeMode=ImeMode.NoControl,ScrollBars=ScrollBars.Vertical};
  var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=62,Padding=new Padding(7,12,7,5),BackColor=Color.FromArgb(246,248,251)};
  var bind=new SkinButton{Text="识别输入框",AutoSize=true,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White};bind.Click+=(s,e)=>{editor=null;cachedSend=null;awaitingSend=false;awaitingWrite=false;FindTarget();SendButton();if(editor==null)status.Text="未识别，请打开聊天输入框";};
@@ -153,7 +153,7 @@ class App : Form {
  }
  void FindTarget(){FindWindow();if(EditorValid())return;cachedSend=null;if(target==IntPtr.Zero){status.Text="未检测到 ChatGPT";return;}editor=null;IntPtr h=target;
  try{var root=AutomationElement.FromHandle(h);var all=root.FindAll(TreeScope.Descendants,new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit),new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Document)));AutomationElement match=null;int count=0;
- foreach(AutomationElement a in all){string n=(a.Current.Name??"").ToLowerInvariant();string id=a.Current.AutomationId??"";object pat;if((id=="prompt-textarea"||n.Contains("询问 chatgpt")||n.Contains("ask chatgpt")||n.Contains("message chatgpt"))&&a.TryGetCurrentPattern(ValuePattern.Pattern,out pat)&&!((ValuePattern)pat).Current.IsReadOnly){match=a;count++;}}
+ foreach(AutomationElement a in all){string n=(a.Current.Name??"").ToLowerInvariant();string id=a.Current.AutomationId??"";object pat;if((id=="prompt-textarea"||n.Contains("询问 chatgpt")||n.Contains("ask chatgpt")||n.Contains("message chatgpt")||n.Contains("使用 chatgpt 工作")||n.Contains("use chatgpt work"))&&a.TryGetCurrentPattern(ValuePattern.Pattern,out pat)&&!((ValuePattern)pat).Current.IsReadOnly){match=a;count++;}}
  if(count==1){editor=match;status.Text="● 已连接 ChatGPT";}else status.Text="已检测 ChatGPT；未找到可写输入框 | x86";
  }catch{status.Text="已检测 ChatGPT；无法读取输入框";}}
  bool EditorValid(){try{object raw;return editor!=null&&!editor.Current.IsOffscreen&&editor.Current.IsEnabled&&editor.TryGetCurrentPattern(ValuePattern.Pattern,out raw)&&!((ValuePattern)raw).Current.IsReadOnly;}catch{return false;}}

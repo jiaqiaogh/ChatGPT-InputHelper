@@ -88,3 +88,7 @@ Base: 6720a74548a9e9ae032f1364c2559b5ec618bca5
 ## v0.0.26
 Base: df564e628c769afbbfc083fd5a6d189e9e485169
 - Resolve duplicate attachment tabs by selecting only the currently selected matching tab; preserve preview and save APIs.
+
+## v0.0.27
+Base: 537a5c9d81880e336e64cb29fef91afb40c3dec0
+- Extend existing FindTarget name matching for ChatGPT Work; retain writable ValuePattern and unique match requirements. No send or download changes.

@@ -1,2 +1,2 @@
-Base df564e628c769afbbfc083fd5a6d189e9e485169
-Program.cs: match active attachment tab instead of requiring globally unique filename; version metadata.
+Base 537a5c9d81880e336e64cb29fef91afb40c3dec0
+Program.cs: extend FindTarget name matching for Work; version metadata only otherwise.
